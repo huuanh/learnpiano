@@ -1,0 +1,5 @@
+Salamander Grand Piano V3 by Alexander Holm
+Licensed CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+https://github.com/sfzinstruments/SalamanderGrandPiano
+MP3 recordings from Tone Piano https://github.com/tambien/Piano/tree/0cd2c034f820c53e83ab22f5c13bd490b9e4de85/audio
+Mây uses original MP3 files from layers 5, 10 and 15. Playback trims silence, fades tails and interpolates pitches. No endorsement is implied.

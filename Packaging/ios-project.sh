@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p .cache dist
+out=$(mktemp -d "$PWD/.cache/ios-package.XXXXXXXX")
+base="MayPiano-iOS"
+target="$out/$base"
+mkdir -p "$target/Sources" "$target/MayPiano.xcodeproj/xcshareddata/xcschemes"
+cp MayPiano.xcodeproj/project.pbxproj "$target/MayPiano.xcodeproj/"
+cp MayPiano.xcodeproj/xcshareddata/xcschemes/MayPiano.xcscheme "$target/MayPiano.xcodeproj/xcshareddata/xcschemes/"
+cp Sources/{Engine,Music,Lessons,Songbook,Fingering,Studio,Stage,Movie,QuickScore,ScoreLibrary,SheetScore}.swift "$target/Sources/"
+cp -R Mobile Songbook "$target/"
+mv "$target/Mobile/README.md" "$target/README.md"
+(cd "$out" && /usr/bin/zip -q -r "$base.zip" "$base" -x '*.DS_Store' '*/xcuserdata/*' '*/._*')
+unzip -tq "$out/$base.zip"
+cp "$out/$base.zip" dist/MayPiano-iOS-Xcode.zip

@@ -1,0 +1,47 @@
+# Build outputs, downloads and local Xcode settings
+.cache/
+.build/
+.swiftpm/
+DerivedData/
+build/
+dist/
+*.app/
+*.dSYM/
+*.xcarchive/
+*.ipa
+*.pkg
+*.dmg
+*.zip
+*.xcodeproj/project.xcworkspace/
+xcuserdata/
+*.xcuserstate
+.DS_Store
+._*
+__pycache__/
+*.pyc
+*.log
+
+# Credentials and signing
+.env
+.env.*
+*.p12
+*.p8
+*.pem
+*.mobileprovision
+*.provisionprofile
+
+# Keep personal takes, scans and local tools on the development machine
+/Recordings/
+/Tools/
+/README.local.md
+/QA/*
+!/QA/BuildSongs.py
+!/QA/VietnameseSongs.py
+!/QA/ScoreSample.swift
+
+# Only the macOS icon and test inputs are needed from Design
+/Design/*
+!/Design/MayPiano.icns
+!/Design/Buoc-nho.pdf
+!/Design/Buoc-nho.png
+!/Design/Doi-tay.mid
