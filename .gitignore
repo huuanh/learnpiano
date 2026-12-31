@@ -5,6 +5,7 @@
 DerivedData/
 build/
 dist/
+/tmp/
 *.app/
 *.dSYM/
 *.xcarchive/
@@ -21,6 +22,19 @@ __pycache__/
 *.pyc
 *.log
 
+# Android build outputs and per-machine SDK settings
+.gradle/
+.cxx/
+.externalNativeBuild/
+local.properties
+*.apk
+*.aab
+*.apks
+*.idsig
+*.dex
+*.class
+*.o
+
 # Credentials and signing
 .env
 .env.*
@@ -29,6 +43,11 @@ __pycache__/
 *.pem
 *.mobileprovision
 *.provisionprofile
+*.keystore
+*.jks
+*.pfx
+*.key
+*.local.xcconfig
 
 # Keep personal takes, scans and local tools on the development machine
 /Recordings/
@@ -36,7 +55,11 @@ __pycache__/
 /README.local.md
 /QA/*
 !/QA/BuildSongs.py
+!/QA/MidiTrack.py
+!/QA/NewYear.py
+!/QA/HappyNewYear.py
 !/QA/VietnameseSongs.py
+!/QA/TrinhSongs.py
 !/QA/ScoreSample.swift
 
 # Only the macOS icon and test inputs are needed from Design

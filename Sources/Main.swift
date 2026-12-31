@@ -13,7 +13,7 @@ struct Chip: View {
     }
 }
 
-struct Mark: View {
+private struct PianoIcon: View {
     var body: some View {
         ZStack {
             Dusk()
@@ -219,6 +219,7 @@ struct Console: View {
                         .font(.system(size:s.active.isEmpty ? 48 : 78,weight:.medium,design:.serif)).lineLimit(1).minimumScaleFactor(0.55)
                     Text(s.active.isEmpty ? (s.device == nil ? "Thử A · D · G hoặc cắm đàn qua USB" : "Bấm một phím trên đàn để bắt đầu") : s.noteText)
                         .font(.system(size:17,weight:.medium)).foregroundStyle(Color(0xe0e4f0)).lineLimit(2)
+                    if !s.archiveMessage.isEmpty {Text(s.archiveMessage).font(.caption).foregroundStyle(peach)}
                 }.shadow(color:.black.opacity(0.24),radius:8).frame(maxWidth:345,alignment:.leading).padding(.leading,42)
             }
             VStack {
@@ -259,6 +260,8 @@ struct Console: View {
             Button { s.playing ? s.stop() : s.play(false) } label: {
                 Chip(icon:s.playing ? "stop.fill" : "play.fill",label:s.playing ? "Dừng" : "Nghe lại",color:mint)
             }.disabled(!s.playing && (s.take.isEmpty || s.recording || s.muted))
+            Button {s.showTakes=true} label:{Image(systemName:"clock.arrow.circlepath").font(.title3)}
+                .disabled(s.recording || s.playing).help("Bản thu trên máy")
             Button { s.save() } label: { Image(systemName:"square.and.arrow.down").font(.title3).frame(width:27,height:35) }
                 .foregroundStyle(s.take.isEmpty || s.saved || s.recording ? Color.white : peach)
                 .disabled(s.take.isEmpty || s.recording || s.playing).help("Lưu bản thu .mid trước khi thoát")
@@ -284,15 +287,18 @@ struct Console: View {
             Keyboard(s:s).frame(height:165)
             bottom
         }.background(panel).foregroundStyle(.white).buttonStyle(.plain).tint(mint).environment(\.colorScheme,.dark)
+        .sheet(isPresented:$s.showScorePage,onDismiss:{s.stop()}) { ScorePage(s:s) }
+        .sheet(isPresented:$s.showReport,onDismiss:{s.stop()}) { PracticeReport(s:s) }
+        .sheet(isPresented:$s.showTakes) { TakeHistory(s:s) }
         .sheet(isPresented:$s.showLibrary) { LibraryView(s:s) }
         .sheet(isPresented:$s.showFingers) {
             HandEditor(s.passage.piece,time:s.current?.time ?? s.passage.beats[s.passage.first].time) { s.applyFingers($0) }
         }
         .sheet(isPresented:$s.showVideo) { VideoSheet(s:s,passage:s.passage) }
-        .alert("Thay bản thu chưa lưu?",isPresented:$s.replace) {
+        .alert("Thu bản mới?",isPresented:$s.replace) {
             Button("Hủy",role:.cancel) {}
             Button("Thu mới",role:.destructive) { s.record() }
-        } message: { Text("Để giữ bản cũ, hãy hủy rồi bấm nút lưu MIDI.") }
+        } message: { Text("Bản đã tự lưu vẫn có trong lịch sử. Nếu máy báo lỗi tự lưu, hãy lưu MIDI trước.") }
     }
 }
 
@@ -325,7 +331,7 @@ struct MayPiano: App {
             panels.scale = 2
             try! NSBitmapImageRep(cgImage:panels.cgImage!).representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"Design/GX61.png"))
             s.external = true
-            let icon = ImageRenderer(content:Mark())
+            let icon = ImageRenderer(content:PianoIcon())
             try! NSBitmapImageRep(cgImage:icon.cgImage!).representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"Design/Mark.png"))
             for name in ["Choi","Tap"] {
                 if name == "Tap" {
@@ -350,7 +356,7 @@ struct MayPiano: App {
         Window("Mây Piano",id:"studio") {
             Console(s:studio).frame(minWidth:1030,minHeight:625)
                 .onAppear { studio.setup(); studio.syncRoute(); studio.tuneGX61() }
-                .onDisappear { studio.stop(); studio.input.configure(nil); studio.buffers.restore() }
+                .onDisappear { studio.stop(); studio.savePractice(flush:true); studio.input.configure(nil); studio.buffers.restore() }
                 .onReceive(NotificationCenter.default.publisher(for:NSApplication.willTerminateNotification)) { _ in studio.shutdown() }
         }.defaultSize(width:1140,height:720).windowResizability(.contentMinSize)
     }

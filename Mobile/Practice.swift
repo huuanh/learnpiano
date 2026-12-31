@@ -5,8 +5,6 @@ struct PracticePanel:View {
     @ObservedObject var s:Studio
     let compact:Bool
     let roomy:Bool
-    var export:()->Void
-    @State private var fingers=false
     @State private var tip=false
     var p:Passage {s.passage}
     private var controls:some View {
@@ -17,39 +15,47 @@ struct PracticePanel:View {
             }.accessibilityLabel(s.playing ? "Dừng":"Nghe đoạn")
             Menu {
                 ForEach(0..<3){i in
-                    Button(["Hai tay","Tay trái","Tay phải"][i]){s.passage.filter(i);s.jump(0)}
-                        .disabled(i != 0 && !p.piece.notes.contains{$0.hand.rawValue==i})
+                    Button(["Hai tay","Tay trái","Tay phải"][i]){s.chooseHand(i)}
+                        .disabled(!p.canFilter(i))
                 }
-            } label:{Text(["Hai tay","Tay trái","Tay phải"][p.hand]).glass()}.disabled(s.playing)
+            } label:{Text(["Hai tay","Tay trái","Tay phải"][p.hand]+(s.duet ? " + đệm":"")).glass()}.disabled(s.playing)
             Menu {
-                ForEach([50,65,75,85,100,125],id:\.self){ n in Button("\(n)%"){s.passage.speed=Double(n)/100} }
-            } label:{Text("\(Int(p.speed*100))%").frame(height:42)}.disabled(s.playing)
-            Button{s.passage.loop.toggle()}label:{
+                ForEach([50,65,75,85,100,125],id:\.self){ n in Button("\(n)%"){s.changeSpeed(n)} }
+            } label:{Text("\(s.speedPercent)%"+(s.faster ? " ↑":"")).frame(height:42)}.disabled(s.playing)
+            Button{s.toggleLoop()}label:{
                 Image(systemName:"repeat").frame(width:35,height:40).foregroundStyle(p.loop ? mint:dim)
             }.accessibilityLabel("Lặp đoạn")
             Spacer(minLength:0)
             Menu {
+                Button(s.showStaff ? "Hiện thẻ nốt":"Hiện hai khuông"){s.showStaff.toggle()}
+                CoachControls(s:s)
                 Button("Hướng dẫn tập"){tip=true}
-                Button("Đặt đầu đoạn A"){s.passage.first=s.step;s.jump(s.step)}.disabled(s.current==nil)
-                Button("Đặt cuối đoạn B"){s.passage.last=s.step;s.jump(p.first)}.disabled(s.current==nil)
-                Button("Khôi phục cả bài"){s.passage.first=0;s.passage.last=p.beats.count-1;s.jump(0)}
-                Button("Tay và ngón"){fingers=true}.disabled(!p.piece.automatic)
-                Button("Xuất video hướng dẫn"){export()}
+                SectionMenu(s:s)
+                Button("Đặt đầu đoạn A"){s.passage.markStart(at:s.step);s.jump(s.step)}.disabled(s.current==nil)
+                Button("Đặt cuối đoạn B"){s.passage.markEnd(at:s.step);s.jump(p.first)}.disabled(s.current==nil)
+                Button("Khôi phục cả bài"){s.passage.selectSection(nil);s.jump(0)}
+                Button("Tay và ngón"){
+                    s.stop()
+                    if s.current==nil { s.jump(p.last) }
+                    s.showFingers=true
+                }.disabled(!p.piece.automatic)
+                Button("Xuất video hướng dẫn"){s.stop();s.showVideo=true}
                 Button("Chơi tự do"){s.stop();s.practice=false}
             }label:{Image(systemName:"ellipsis.circle").font(.title2).frame(width:40,height:40)}.disabled(s.playing)
         }.font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.65)
     }
     private var status:String {
         guard let beat=s.current else {return "Hoàn thành • \(p.last-p.first+1-s.wrong.count)/\(p.last-p.first+1) bước đúng"}
-        if s.matched{return "Đúng rồi! Nhả tay để tiếp tục"}
-        if !s.playing && !s.active.isSubset(of:Set(beat.keys)) && !p.piece.flexible{return "Nhả phím màu đỏ"}
+        if s.matched{return "Đúng rồi! Chơi tiếp hoặc nhả tay."}
+        if !s.playing && !s.practiceKeys.isSubset(of:Set(beat.keys)) && !p.piece.flexible{return "Nhả phím màu đỏ"}
         return beat.ordered.map { note in
             (s.doReMi ? syllables[note.key%12]+String(note.key/12-1) : noteName(note.key)) +
             (note.finger.map{" · \($0)"} ?? "")
         }.joined(separator:"    ")
     }
     private var position:some View {
-        HStack {
+        HStack(spacing:4) {
+            Text("\(min(s.step,p.last)-p.first+1)/\(p.last-p.first+1)").monospacedDigit().font(.caption).foregroundStyle(dim)
             Button {s.jump(s.step-1)}label:{Image(systemName:"chevron.left").frame(width:32,height:40)}.disabled(s.step<=p.first)
             Slider(value:Binding(get:{Double(min(s.step,p.last))},set:{s.jump(Int($0))}),
                    in:Double(p.first)...Double(max(p.first+1,p.last)),step:1).disabled(p.first==p.last)
@@ -85,37 +91,63 @@ struct PracticePanel:View {
         }.frame(height:84)
     }
     private var heading:some View {
-        HStack{
-            Button{s.stop();s.practice=false}label:{Image(systemName:"xmark").frame(width:28,height:36)}
+        HStack(spacing:6) {
+            Button{s.stop();s.practice=false}label:{Image(systemName:"xmark").frame(width:26,height:36)}
                 .accessibilityLabel("Chơi tự do")
-            Text(p.piece.title).font(.headline).lineLimit(1)
-            Spacer()
-            Text("\(min(s.step+1,p.last+1))/\(p.last+1)").monospacedDigit().font(.caption)
-        }
+            Text(p.piece.title).font(.headline).minimumScaleFactor(0.75)
+            if let cue=p.chordCue(at:s.step) {
+                Text(cue).font(.subheadline.bold()).foregroundStyle(peach).minimumScaleFactor(0.65)
+            }
+            Spacer(minLength:0)
+            Button(s.showStaff ? "Thẻ nốt":"Khuông"){s.showStaff.toggle()}
+                .frame(minWidth:56,minHeight:36).background(.white.opacity(0.10),in:Capsule())
+            Button {s.showScorePage=true} label:{
+                Label("Toàn bản",systemImage:"book").frame(minHeight:36).padding(.horizontal,8)
+                    .background(mint.opacity(0.14),in:Capsule())
+            }.foregroundStyle(mint)
+        }.font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.8)
     }
     var body:some View {
         Group {
             if compact {
-                HStack(spacing:28){
-                    VStack(spacing:0){heading;Text(status).bold().lineLimit(1).minimumScaleFactor(0.5)}
-                    VStack(spacing:0){controls;position}.frame(maxWidth:430)
+                HStack(spacing:14){
+                    VStack(spacing:0){
+                        heading
+                        if s.showStaff {GrandStaff(s:s)}
+                        else if s.current != nil {roadmap}
+                        else {Text(status).bold().lineLimit(1).minimumScaleFactor(0.5)}
+                    }
+                    VStack(spacing:0){controls;position}.frame(maxWidth:320)
                 }
             } else {
-                VStack(alignment:.leading,spacing:8){
+                VStack(alignment:.leading,spacing:roomy ? 6:3){
                     heading
-                    Text(p.piece.tip).font(.footnote).foregroundStyle(dim).lineLimit(roomy ? 3:2)
+                    if roomy {
+                        Text(p.piece.tip).font(.footnote).foregroundStyle(dim).lineLimit(roomy ? 3:2)
                         .fixedSize(horizontal:false,vertical:true).onTapGesture{tip=true}
+                    }
                     Spacer(minLength:0)
                     Text(status).font(.system(size:roomy ? 30:22,weight:.bold,design:.rounded)).minimumScaleFactor(0.6).lineLimit(2)
-                    if let b=s.current {Text(b.guidance).foregroundStyle(mint).font(.subheadline.weight(.semibold))}
+                    if roomy || !s.showStaff,let b=s.current {Text(b.guidance).foregroundStyle(mint).font(.subheadline.weight(.semibold))}
                     Spacer(minLength:0)
-                    if roomy && s.current != nil {roadmap}
+                    if s.showStaff {GrandStaff(s:s).frame(minHeight:84,idealHeight:roomy ? 170:125,maxHeight:225).layoutPriority(1)}
+                    else if s.current != nil {roadmap}
+                    if !s.playing {
+                        Button {s.stop();s.showReport=true} label:{
+                            HStack {
+                                Text(s.report.steps==0 ? "Điểm từng tay":s.report.total.summary)
+                                Image(systemName:"chart.bar.fill")
+                            }.font(.subheadline.bold()).foregroundStyle(mint)
+                        }
+                    }
                     position
                     controls
                 }.padding(14).background(Color(0x0c1327).opacity(0.76),in:RoundedRectangle(cornerRadius:22))
             }
         }.frame(maxHeight:.infinity)
-        .sheet(isPresented:$fingers){FingerSheet(s:s)}
+        .fullScreenCover(isPresented:$s.showScorePage,onDismiss:{s.stop()}){ScorePage(s:s)}
+        .sheet(isPresented:$s.showReport,onDismiss:{s.stop()}){PracticeReport(s:s)}
+        .sheet(isPresented:$s.showFingers){FingerSheet(s:s)}
         .alert(p.piece.title,isPresented:$tip){Button("Đóng",role:.cancel){}} message:{Text(p.piece.tip)}
     }
 }

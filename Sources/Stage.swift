@@ -143,8 +143,8 @@ struct Keyboard: View {
             let h = g.size.height, keys = Keys(ranges[s.range],g.size.width)
             Canvas { c,_ in
                 for n in keys.whites + keys.notes.filter(black) {
-                    let r = keys.rect(n,h), b = black(n), down = s.active.contains(n)
-                    let tint = down && s.practice && !s.playing && !s.target.isEmpty && !s.target.contains(where:{ s.passage.piece.flexible ? $0%12 == n%12 : $0==n }) ? Color(0xff8389) : down && s.handForKey(n) == .left ? peach : mint
+                    let r = keys.rect(n,h), b = black(n), down = s.active.contains(n) || s.backingKeys.contains(n)
+                    let tint = s.active.contains(n) && !s.carried.contains(n) && s.practice && !s.playing && !s.target.isEmpty && !s.target.contains(where:{ s.passage.piece.flexible ? $0%12 == n%12 : $0==n }) ? Color(0xff8389) : down && s.handForKey(n) == .left ? peach : mint
                     let hint = s.showHints && s.target.contains(n)
                     let path = Path(roundedRect:r,cornerRadius:3.5)
                     c.fill(path,with:.color(b ? Color.black : Color(0x9397a4)))

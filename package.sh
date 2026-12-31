@@ -50,3 +50,27 @@ hdiutil create -volname "Mây Piano $version" -srcfolder "$work/disk" -fs HFS+ -
 hdiutil verify "$work/$name.dmg"
 cp "$work/$name.pkg" "$work/$name.dmg" dist/
 (cd dist && shasum -a 256 "$name.pkg" "$name.dmg" > "$name.sha256" && shasum -a 256 -c "$name.sha256")
+
+# Both launch paths should always use the same binary, even after build.sh.
+# Retain previous project builds with the other temporary installer files.
+root="May Piano.app"
+link="dist/May Piano.app"
+[[ "$identifier" == local.xiu.MayPiano ]]
+for path in "$root" "$link"; do
+    if [[ -e "$path" && ! -L "$path" ]]; then
+        [[ $(plutil -extract CFBundleIdentifier raw "$path/Contents/Info.plist") == "$identifier" ]]
+    fi
+    if pgrep -x -f "$PWD/$path/Contents/MacOS/MayPiano" >/dev/null; then
+        echo "Hãy thoát Mây Piano trước khi cập nhật ứng dụng trong dự án." >&2
+        exit 1
+    fi
+done
+if [[ -e "$root" || -L "$root" ]]; then mv "$root" "$work/previous-root.app"; fi
+if ! mv "$app" "$root"; then
+    if [[ -e "$work/previous-root.app" ]]; then mv "$work/previous-root.app" "$root"; fi
+    exit 1
+fi
+if [[ -e "$link" || -L "$link" ]]; then mv "$link" "$work/previous-dist.app"; fi
+ln -s "../$root" "$link"
+[[ "$root" -ef "$link" ]]
+codesign --verify --strict --all-architectures "$root"

@@ -1,12 +1,54 @@
-# Mây Piano · 56 bài tập theo 5 cấp độ
+# Mây Piano · 91 bài tập theo 5 cấp độ
 
-Trong **Học đàn → Bản nhạc**, chọn bài để tập, hoặc trỏ chuột lên tên bài để đọc gợi ý. Tìm được cả tên không dấu, ví dụ `nang tho`, `son tung` hay `thu gui elise`. Bật **Vừa 61 phím** để chỉ xem 51 bài nằm trong dải Đô2–Đô7. Khi chuyển sang LX706 hãy bỏ chọn để xem đủ 56 bài. Mây ghi nhớ lựa chọn này.
+Trong **Học đàn → Bản nhạc**, chọn bài để tập, hoặc trỏ chuột lên tên bài để đọc gợi ý. Tìm được cả tên không dấu, ví dụ `nang tho`, `son tung` hay `thu gui elise`. Bật **Vừa 61 phím** để chỉ xem 86 bài nằm trong dải Đô2–Đô7. Khi chuyển sang LX706 hãy bỏ chọn để xem đủ 91 bài. Mây ghi nhớ lựa chọn này.
 
-Chọn **Nhạc Việt** để xem 30 bài tập vừa 61 phím. Tìm `thang cuoi` hoặc `beo dat may troi` để thấy cả hai mức. Thử bản dễ ở mức 2, rồi chuyển sang bản đệm rải hoặc bản luyến ở mức 4. Hai bản Thằng Cuội cùng tông Fa trưởng. Bèo dạt mây trôi đi từ Đô trưởng với phím trắng sang La trưởng có ba dấu thăng. Các mốc ô nhịp trong gợi ý áp dụng cho bản tập của Mây.
+Chọn **Nhạc Việt** để xem 60 bài tập vừa 61 phím. Tìm `thang cuoi` hoặc `beo dat may troi` để thấy cả hai mức. Thử bản dễ ở mức 2, rồi chuyển sang bản đệm rải hoặc bản luyến ở mức 4. Hai bản Thằng Cuội cùng tông Fa trưởng. Bèo dạt mây trôi đi từ Đô trưởng với phím trắng sang La trưởng có ba dấu thăng. Các mốc ô nhịp trong gợi ý áp dụng cho bản tập của Mây.
 
-Có 53 tác phẩm. Thằng Cuội, Bèo dạt mây trôi và Für Elise mỗi bài có hai phiên bản. Cấp độ dựa trên độ khó của **bản tập** trong ứng dụng, xét cả nhịp, số nốt cùng lúc, quãng nhảy và độ độc lập hai tay. Có thể bắt đầu ở 50–65%, nghe mẫu, tập riêng tay rồi đánh dấu A–B để ghép từng câu.
+Có 60 tác phẩm. Mỗi ca khúc Trịnh Công Sơn có 5 bản tập. Thằng Cuội, Bèo dạt mây trôi và Für Elise mỗi bài có hai phiên bản. Cấp độ dựa trên bản tập, xét cả nhịp, số nốt cùng lúc, quãng nhảy và độ độc lập hai tay.
 
-## 1 · Mới bắt đầu
+## Happy New Year · ABBA
+
+Nguồn là bản Piano Easy của SoniaPiano, PDF Trường Ca do người dùng cung cấp. Hai trang nhạc có 43 ô nhịp 4/4. Cả năm bản tập đều chơi theo thứ tự ô in 1–4 hai lần, 5–24, 25–33, 25–31, 34–38 hai lần và 39–43. Ứng dụng đánh số liên tục từ 1 đến 59.
+
+Tìm `ABBA` trong **Quốc tế**. Cấp 1 giữ nốt trầm, cấp 2 đổi bass, cấp 3 dùng hợp âm, cấp 4 theo hai khuông PDF và cấp 5 rải lại các nốt đệm. Ở ô 12 trên bản in (ô 16 khi tập), nhả sớm Đô và Rê tay trái để tay phải bấm lại. Tốc độ 56, 64, 72, 80 và 88 BPM là lựa chọn luyện tập. Số ngón tay phải theo bản in. Cấp 4 giữ cả số ngón tay trái có ghi, các vị trí còn lại được gợi ý tự động.
+
+## Chuông năm mới
+
+Tìm `chuong nam moi` trong **Nhạc Việt**. Đây là bài piano sáng tác riêng cho Mây Piano, giọng Đô trưởng, nhịp 6/8. Cả năm bản đều dài 48 ô và chơi được trên đàn 61 phím. Tốc độ tính theo nốt đen.
+
+| Cấp | BPM | Nội dung |
+| --- | --- | --- |
+| 1 | 60 | Giai điệu giản lược, một nốt trầm mỗi ô |
+| 2 | 66 | Thêm nốt chuyển và hai nốt trầm mỗi ô |
+| 3 | 72 | Đổi giữa nốt trầm và hợp âm |
+| 4 | 78 | Đệm rải sáu nốt mỗi ô |
+| 5 | 84 | Thêm bè dưới giai điệu và thay đổi kiểu đệm theo từng đoạn |
+
+Mở đầu ở ô 1, hai phiên khúc ở ô 5 và 13, điệp khúc ở ô 21, chuyển đoạn ở ô 29, điệp khúc cuối ở ô 37 và kết ở ô 45. Trên GX61, hãy thử tay phải trước ở tốc độ 65%.
+
+## Nhạc Trịnh
+
+Chọn **Thể loại → Nhạc Trịnh → Ca khúc** hoặc tìm `TCS`, `diem xua`, `cat bui`… Để xem đủ năm mức của một bài, chọn **Mọi cấp độ**. Tất cả 25 bản đều vừa GX61 và có giai điệu từ đầu đến cuối, gồm cả phần lặp đã viết ra. Mỗi ô lấy đà có thêm dấu lặng hoặc phần đệm để đủ nhịp. Số ô dưới đây tính theo bản piano trong Mây.
+
+| Ca khúc và bản tham khảo | Nhịp | Số ô | Mốc tập trong Mây | Mức 5 ở tốc độ 100% |
+|---|---|---:|---|---|
+| [Diễm xưa](https://truongca.com/images/sheet/pdf/diem/diem-xua-trinh-cong-son-truongca.com.pdf) | 4/4 | 37 | Hai khổ đầu ở ô 1, 9 với hai đuôi khác nhau. Điệp khúc ở ô 17. Hai khổ sau ở ô 21, 29 theo [bản lời TCS Home](https://www.tcs-home.org/songs/titles/diem-xua). | 70 BPM · 2:07 |
+| [Cát bụi](https://vnguitar.net/attachments/55-cat-bui-jpg.16421/) | 2/4 | 81 | Bốn khổ ở ô 1, 10, 26, 34. Chuyển La trưởng ở ô 18. Ô 41 lấy đà để quay về dấu Segno theo chỉ dẫn D.S. Lượt hai từ ô 42, chuyển La trưởng ở ô 58, vào Coda ở ô 81. | 80 BPM · 2:02 |
+| [Biển nhớ](https://truongca.com/images/sheet/pdf/bien/bien-nho-trinh-cong-son-truongca.com.pdf) | 4/4 | 37 | Bốn khổ ở ô 1, 10, 22, 30. Đoạn giữa ở ô 18. Dừng tại Fine. | 68 BPM · 2:11 |
+| [Một cõi đi về](https://vnguitar.net/attachments/mot-coi-di-ve-pdf.12259/) | 2/4 | 97 | Lời 1 ở ô 1, 17, 29. Lời 2 ở ô 45, 61, 73. Từ ô 89, nhắc lại hai câu cuối theo trang 2 và [bản lời TCS Home](https://www.tcs-home.org/songs/titles/mot-coi-di-ve). | 82 BPM · 2:22 |
+| [Nối vòng tay lớn](https://www.vietnam.vn/noi-vong-tay-lon-khuc-ca-doan-ket) | 2/4 | 115 | Lời 1 ở ô 1. Hai lượt điệp khúc ở ô 23, 29. Lời 2 ở ô 36. Ô 58 lấy đà sang lượt hai, điệp khúc ở ô 80, 86, lời 2 ở ô 93 và câu kết ở ô 113. | 112 BPM · 2:03 |
+
+Chọn **Cả bài** và tắt **Lặp** để nghe trọn các lượt đã soạn đúng một lần. Với **Nối vòng tay lớn**, [ảnh bản viết tay](https://vstatic.vietnam.vn/vietnam/resource/IMAGE/2025/5/1/0c1e23b76ca242f7b99c82ea49c15c43) có dấu lặp cuối bài. Do không thấy rõ dấu mở lặp, bản piano này quay về đầu một lần và ghép nốt lấy đà vào ô chuyển tiếp.
+
+Các bản phối piano dùng cùng đường giai điệu chính ở cả năm mức. Mức 1 giữ một nốt trầm mỗi ô. Mức 2 đổi nốt trầm giữa ô. Mức 3 phối hợp bass với nốt đôi hoặc hợp âm rải. Mức 4 bổ sung bè trong ở nốt dài. Mức 5 dùng các thế hợp âm, nốt đôi và mẫu đệm thay đổi theo câu. Tốc độ tăng theo từng mức. Bạn có thể bắt đầu ở 50–65% và tập riêng từng tay.
+
+Trên Mac, chọn **Tập từng đoạn** ở thanh điều khiển bài tập. Trên iPad hoặc iPhone, mở **… → Tập từng đoạn**. Bật **Lặp** để tập lại phần đã chọn. Bạn có thể đổi **Tay trái → Tay phải → Cả hai tay** mà vẫn giữ nguyên đoạn và nhịp nghỉ. Điều này cũng áp dụng khi tự đặt hai mốc A–B. Nếu một tay không có nốt nào trong đoạn, tùy chọn đó sẽ mờ đi. Chọn **Cả bài** để nghe hoặc chơi từ đầu. Khi thấy **Am → Dm**, hãy chuẩn bị chuyển từ Am sang Dm ở ô sau. Trong **Toàn bản**, hợp âm nằm trên từng ô nhịp.
+
+Việc chọn bài dựa trên các tuyển tập của [VietnamNet](https://infonet.vietnamnet.vn/nhung-bai-hat-noi-tieng-nhat-cua-trinh-cong-son-3180.html), [Toplist](https://toplist.vn/top-list/bai-hat-hay-nhat-cua-co-nhac-si-trinh-cong-son-60553.htm) và [Mytour](https://mytour.vn/vi/blog/bai-viet/tuyen-tap-cac-ca-khuc-cua-trinh-cong-son.html). Các bản tập dùng hòa âm, bè đệm, cách chia câu và tốc độ riêng. Cấu trúc theo khuông nhạc tham khảo có thể khác một bản thu cụ thể. [Danh mục](Trinh.tsv) và MIDI được tạo bởi `QA/TrinhSongs.py` khi chạy `python3 QA/BuildSongs.py` từ thư mục dự án.
+
+## Các bài khác
+
+### 1 · Mới bắt đầu
 
 - [Chiếc đèn ông sao](https://hocthoisao.com/cam-am-chiec-den-ong-sao/) · Phạm Tuyên. Bản dễ. Giữ tay trái trọn ô. Tập đều bốn nốt Đô – Rê – Mi – Rê bằng tay phải.
 - [Cả nhà thương nhau](https://www.camamviet.com/cam-am-ca-nha-thuong-nhau/) · Phan Văn Minh. Bản dễ. Tay phải bắt đầu ở Đô5. Giữ tay trái trọn ô, nghe màu hợp âm thay đổi khi lặp lại.
@@ -19,7 +61,7 @@ Có 53 tác phẩm. Thằng Cuội, Bèo dạt mây trôi và Für Elise mỗi b
 - [Inh lả ơi](https://tailieuso.lce.vn/wp-content/uploads/2023/06/151-am-nhac-gt-thanh-nhac-1.pdf#page=9) · Dân ca Thái. Bản dễ nhịp 2/4.
 - Happy Birthday · Giai điệu sinh nhật. Lấy đà và nhảy quãng tám.
 
-## 2 · Dễ
+### 2 · Dễ
 
 - [Thằng Cuội](https://truongca.com/nhac/5262-thang-cuoi) · Lê Thương. Bản dễ · Fa trưởng. Lấy đà Fa5 – Rê5. Giữ Đô5 ba móc đơn rồi nhấn nhẹ nốt Rê5 ngắn.
 - [Bèo dạt mây trôi](https://truongca.com/nhac/415-beo-dat-may-troi) · Dân ca Bắc Bộ. Bản dễ · Đô trưởng. Lấy đà bằng Đô5. Đếm hai phách mỗi ô và giữ tay trái khi tay phải luyến.
@@ -35,7 +77,7 @@ Có 53 tác phẩm. Thằng Cuội, Bèo dạt mây trôi và Für Elise mỗi b
 - [Nàng thơ](https://www.topsax.vn/cam-am/nang-tho-hoang-dung) · Hoàng Dũng. Điệp khúc giản lược.
 - [Castle in the Sky](https://api.hooktheory.com/theorytab/view/joe-hisaishi/laputa-castle-in-the-sky-main-theme) · Joe Hisaishi. Chủ đề phim Laputa giản lược.
 
-## 3 · Trung bình
+### 3 · Trung bình
 
 - [Lý cây đa](https://hocthoisao.com/cam-am-ly-cay-da/) · Dân ca quan họ Bắc Ninh. Chủ đề giản lược. Giữ bốn phách đều tay trái. Nối nhẹ các cặp Rê – Đô ở cuối câu.
 - [Cò lả](https://hocthoisao.com/cam-am-co-la/) · Dân ca Bắc Bộ. Chủ đề giản lược. Tập riêng cụm Sol – Đô5 – La – Sol. Giữ nhẹ phần đệm khi ghép hai tay.
@@ -52,7 +94,7 @@ Có 53 tác phẩm. Thằng Cuội, Bèo dạt mây trôi và Für Elise mỗi b
 - [Someone Like You](https://api.hooktheory.com/theorytab/view/adele/someone-like-you) · Adele. Đệm rải.
 - [Minuet in G](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=75) · Christian Petzold, BWV Anh. 114. Mutopia, Allen Garvin.
 
-## 4 · Khá
+### 4 · Khá
 
 - [Thằng Cuội · Đệm rải](https://truongca.com/nhac/5262-thang-cuoi) · Lê Thương. Biến tấu · Fa trưởng. Tập riêng đệm móc đơn. Lượt hai giữ nốt đôi tay phải trên nền rải chậm.
 - [Bèo dạt mây trôi · Nốt luyến](https://truongca.com/nhac/415-beo-dat-may-troi) · Dân ca Bắc Bộ. Bản luyến · La trưởng. Bắt đầu ở 50%. Chạm nhẹ nốt hoa mỹ, giữ mạch hai phách bằng tay trái.
@@ -66,7 +108,7 @@ Có 53 tác phẩm. Thằng Cuội, Bèo dạt mây trôi và Für Elise mỗi b
 - [Prelude in C](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=5) · J. S. Bach, BWV 846. Mutopia, Tobias Erbsland.
 - [L’Arabesque](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=203) · Friedrich Burgmüller, Op. 100 số 2. Mutopia, Bas Wassink.
 
-## 5 · Nâng cao
+### 5 · Nâng cao
 
 - [Một vòng Việt Nam](https://camamsao.io.vn/cam-am-mot-vong-viet-nam-tung-duong/) · Tùng Dương · Đông Thiên Đức. Chủ đề & biến tấu. Tách câu nốt đôi ở ô 15–16. Từ ô 17, tập riêng tay trái theo nhóm bốn móc kép.
 - [See Tình](https://hocthoisao.com/cam-am-see-tinh/) · Hoàng Thùy Linh · DTAP. Điệp khúc & biến tấu. Giữ nhịp đảo phách tay trái. Từ ô 17, tập chậm bốn nốt Sol – Fa – Rê – Đô cuối câu.
@@ -79,4 +121,4 @@ Có 53 tác phẩm. Thằng Cuội, Bèo dạt mây trôi và Für Elise mỗi b
 
 ## Nguồn và phạm vi
 
-Chín tệp MIDI cổ điển lấy từ các ấn bản Mutopia ghi Public Domain ở trên. Always With Me dùng bản đã nhập và soát từ ảnh. 46 bài còn lại là bản tập do dự án soạn bằng `QA/BuildSongs.py` và `QA/VietnameseSongs.py`. Các liên kết bên cạnh tên bài là nguồn tham khảo giai điệu, hòa âm hoặc ấn bản. Một số bài đã đổi tông, tiết tấu hoặc phần đệm. Sáu bài ghi **Đệm** chỉ luyện phần hòa âm, không có đường giai điệu hát. Các đoạn trích và bài đệm dành cho luyện tập cá nhân. Trước khi phát hành video, hãy kiểm tra quyền sử dụng tác phẩm và bản phối tương ứng.
+Trong 56 bài ngoài mục Nhạc Trịnh, chín tệp MIDI cổ điển lấy từ các ấn bản Mutopia ghi Public Domain ở trên. Always With Me dùng bản đã nhập và soát từ ảnh. 46 bài còn lại là bản tập do dự án soạn bằng `QA/BuildSongs.py` và `QA/VietnameseSongs.py`. Các liên kết bên cạnh tên bài là nguồn tham khảo giai điệu, hòa âm hoặc ấn bản. Một số bài đã đổi tông, tiết tấu hoặc phần đệm. Sáu bài trong nhóm 56 bài này ghi **Đệm** chỉ luyện phần hòa âm, không có đường giai điệu hát. Các đoạn trích và bài đệm dành cho luyện tập cá nhân. Trước khi phát hành video, hãy kiểm tra quyền sử dụng tác phẩm và bản phối tương ứng.

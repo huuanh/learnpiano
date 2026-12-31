@@ -24,7 +24,6 @@ struct PianoRoom:View {
     @State private var octave=4
     @State private var replaceTake=false
     @State private var problem=""
-    @State private var movie=false
     @State private var spanMode=0
     @State private var savedTake:URL?
 
@@ -50,7 +49,7 @@ struct PianoRoom:View {
             let w=geometry.size.width,h=geometry.size.height
             let small=h<475
             let keys=span(w)
-            let keyHeight=max(98,min(400,h*(small ? 0.41 : s.practice && h<900 ? 0.31:0.36)))
+            let keyHeight=max(98,min(400,h*(small ? (s.practice ? 0.34:0.41) : s.practice && h<900 ? 0.28:0.36)))
             ZStack {
                 panel.ignoresSafeArea()
                 Dusk().ignoresSafeArea().allowsHitTesting(false)
@@ -62,7 +61,7 @@ struct PianoRoom:View {
                             Text(s.audioError+s.midiError).font(.caption).foregroundStyle(peach)
                         }
                         if s.practice {
-                            PracticePanel(s:s,compact:small,roomy:h>690,export:{movie=true})
+                            PracticePanel(s:s,compact:small,roomy:h>690)
                         } else {
                             freePlay(small)
                         }
@@ -94,6 +93,16 @@ struct PianoRoom:View {
             ready=true
             #if DEBUG && targetEnvironment(simulator)
             let args=ProcessInfo.processInfo.arguments
+            let scoreID=args.first(where:{$0.hasPrefix("--score=")}).map{String($0.dropFirst(8))} ?? "thang-cuoi"
+            if args.contains("--staff"),let piece=try? StudySong.all.first(where:{$0.id==scoreID})?.load() {
+                s.begin(piece)
+                for beat in s.passage.beats.prefix(5) {
+                    for k in beat.keys {s.press(k,85,alreadySent:true,midiTime:beat.time)}
+                    for k in beat.keys {s.press(k,0,alreadySent:true,midiTime:beat.time+0.1)}
+                }
+                if args.contains("--page"){s.showScorePage=true}
+                if args.contains("--report") {s.showReport=true}
+            }
             if args.contains("--library") {s.showLibrary=true}
             if args.contains("--demo") {s.play(true)}
             if args.contains("--wide") {
@@ -116,12 +125,18 @@ struct PianoRoom:View {
             else if phase == .active {s.resumeMobile()}
         }
         .sheet(isPresented:$s.showLibrary) { MobileLibrary(s:s) }
-        .sheet(isPresented:$settings) { PianoSettings(s:s,spanMode:$spanMode) }
-        .sheet(isPresented:$movie) { MovieSheet(s:s) }
+        .sheet(isPresented:$s.showTakes) { TakeHistory(s:s) }
+        .onChange(of:s.showTakes) { _,open in if open {savedTake=nil} }
+        .sheet(isPresented:$settings,onDismiss:{
+            s.calibration=nil
+            if s.practice {s.stop()}
+            s.settingsOpen=false
+        }) { PianoSettings(s:s,spanMode:$spanMode) }
+        .sheet(isPresented:$s.showVideo) { MovieSheet(s:s) }
         .alert("Thu bản mới?",isPresented:$replaceTake) {
             Button("Hủy",role:.cancel){}
             Button("Thu mới",role:.destructive){savedTake=nil;s.record()}
-        } message:{Text("Bản thu trước trong phiên này sẽ được thay thế. Hãy lưu MIDI trước nếu cần.")}
+        } message:{Text("Bản đã tự lưu vẫn có trong mục Bản thu trên máy. Nếu máy báo lỗi tự lưu, hãy lưu MIDI trước.")}
         .alert("Mây Piano",isPresented:Binding(get:{!problem.isEmpty},set:{if !$0{problem=""}})){
             Button("Đóng",role:.cancel){}
         } message:{Text(problem)}
@@ -138,10 +153,14 @@ struct PianoRoom:View {
                 Label(s.device ?? "Cảm ứng",systemImage:s.device==nil ? "hand.tap":"cable.connector")
                     .font(.subheadline).foregroundStyle(dim).lineLimit(1)
             }
-            Button {s.stop();s.showLibrary=true} label:{
+            Button {s.showLibrary=true} label:{
                 Label("Học đàn",systemImage:"books.vertical.fill").glass(mint)
             }.disabled(s.recording)
-            Button {settings=true} label:{
+            Button {
+                if s.practice {s.stop()}
+                s.settingsOpen=true
+                settings=true
+            } label:{
                 Image(systemName:"slider.horizontal.3").frame(width:44,height:44)
                     .background(.white.opacity(0.1),in:Circle())
             }.accessibilityLabel("Âm thanh và MIDI")
@@ -151,6 +170,9 @@ struct PianoRoom:View {
     private func freePlay(_ small:Bool)->some View {
         VStack(alignment:.leading,spacing:small ? 2:10) {
             Spacer(minLength:0)
+            if !s.archiveMessage.isEmpty {
+                Text(s.archiveMessage).font(.caption).foregroundStyle(s.archiveMessage.hasPrefix("Không") ? peach:mint)
+            }
             if !small {
                 Text(s.device ?? "CHƠI TỰ DO").font(.caption.bold()).tracking(2).foregroundStyle(mint)
                 Text(s.active.isEmpty ? "Salamander Grand":chord(s.active))
@@ -172,6 +194,11 @@ struct PianoRoom:View {
                 } label: {
                     Label(s.recording ? "Dừng thu":"Thu",systemImage:s.recording ? "stop.fill":"record.circle").glass(Color(0xffafaf))
                 }.disabled(s.playing)
+                if !s.playing && !s.recording {
+                    Button { s.showTakes=true } label:{
+                        Image(systemName:"clock.arrow.circlepath").frame(width:36,height:42)
+                    }.accessibilityLabel("Bản thu trên máy")
+                }
                 if s.playing || s.recording {
                     TimelineView(.periodic(from:.now,by:0.25)) { _ in
                         Text(String(format:"%02d:%02d",Int(s.elapsed)/60,Int(s.elapsed)%60)).font(.caption.monospacedDigit())
@@ -226,6 +253,26 @@ struct PianoRoom:View {
     do {
         report("start "+studio.audioError)
         guard studio.audioError.isEmpty else {return}
+        guard lessons.count==8 else {throw StudyError.empty}
+        var octaves=Passage(lessons[7])
+        guard octaves.full.count==108,octaves.notation.bars.count==30 else {throw StudyError.empty}
+        octaves.filter(1)
+        guard octaves.beats.count==54 else {throw StudyError.empty}
+        let calibration=Studio()
+        calibration.devices=[(999,"GX61 Simulator Check")]
+        calibration.input.source=999
+        calibration.begin(lessons[1])
+        calibration.calibration=[]
+        for velocity in [20,68,110] {
+            for _ in 0..<5 {
+                calibration.receiveMIDI(60,velocity,clock())
+                calibration.receiveMIDI(60,0,clock())
+            }
+        }
+        guard calibration.profile==TouchProfile(soft:20,middle:68,strong:110),
+              calibration.step==0,calibration.metrics.steps==0,
+              UserDefaults.standard.data(forKey:"touch.v2.gx61simulatorcheck") != nil else {throw StudyError.empty}
+        calibration.resetTouch()
         let notes=try await Task.detached {
             try StudySong.all.reduce(0) { total,item in
                 let piece=try item.load()
@@ -233,30 +280,97 @@ struct PianoRoom:View {
                 return total+piece.notes.count
             }
         }.value
+        let march=try StudySong.all.first{$0.id=="trinh-noi-vong-tay-lon-piano-5"}!.load()
+        var chorus=Passage(march)
+        chorus.selectSection(march.sections[1])
+        let length=chorus.clip().duration
+        chorus.filter(PianoHand.right.rawValue)
+        studio.begin(prepared:chorus)
+        let preview=MoviePlan(chorus,march.title,march.tip,true,false)
+        guard studio.step==chorus.first,chorus.first>0,chorus.last<chorus.beats.count-1,
+              abs(preview.clip.duration-preview.lead-length)<0.003,
+              preview.clip.groups[0].time>preview.lead else {throw StudyError.empty}
         let song=try StudySong.all.first{$0.id=="thang-cuoi"}!.load()
-        studio.begin(song)
-        for beat in studio.passage.beats {
-            for k in beat.keys { studio.press(k,84,alreadySent:true) }
-            for k in beat.keys { studio.press(k,0,alreadySent:true) }
+        studio.begin(prepared:Passage(song.restored()))
+        for modal in [\Studio.showFingers,\Studio.showVideo,\Studio.showReport] {
+            studio[keyPath:modal]=true
+            for k in studio.target { studio.press(k,80,alreadySent:true) }
+            for k in studio.target { studio.press(k,0,alreadySent:true) }
+            guard studio.step==0 && !studio.matched && studio.wrong.isEmpty else {throw StudyError.empty}
+            studio[keyPath:modal]=false
         }
-        guard studio.laps==1,studio.wrong.isEmpty else {throw StudyError.empty}
+        for beat in studio.passage.beats {
+            for k in beat.keys { studio.press(k,84,alreadySent:true,midiTime:beat.time) }
+            for k in beat.keys { studio.press(k,0,alreadySent:true,midiTime:beat.time+0.1) }
+        }
+        guard studio.laps==1,studio.wrong.isEmpty,studio.report.total.pitch=="100%",
+              studio.report.total.rhythm=="100%" else {throw StudyError.empty}
+        let temp=URL.temporaryDirectory.appending(path:UUID().uuidString)
+        defer {try? FileManager.default.removeItem(at:temp)}
+        let checkpoint=PracticeStore(folder:temp.appending(path:"Practice"))
+        let player=Studio()
+        player.usePracticeStore(checkpoint)
+        player.begin(lessons[5])
+        player.chooseHand(2)
+        guard player.displayNotation.bars.contains(where: {bar in
+            bar.marks.contains { !$0.rest && $0.hand == .left }
+        }) else {throw StudyError.empty}
+        for (i,beat) in player.passage.beats.enumerated() {
+            guard player.practiceIndex(for:beat.sourceStep)==i,
+                  player.displayNotation.stepBar[beat.sourceStep]==player.passage.notation.stepBar[i]
+            else {throw StudyError.empty}
+        }
+        player.setDuet(true)
+        player.setFaster(true)
+        for t in [1.0,2.0] {
+            player.receiveMIDI(25,80,t)
+            player.receiveMIDI(25,0,t+0.1)
+        }
+        guard player.spots.first?.id==0 else {throw StudyError.empty}
+        player.drill(0)
+        for k in player.target {player.receiveMIDI(k,80,3)}
+        guard player.backingKeys==[48],player.matched else {throw StudyError.empty}
+        for k in player.target {player.receiveMIDI(k,0,3.2)}
+        for beat in player.passage.beats.dropFirst() {
+            let time=3+beat.time/0.65
+            for k in beat.keys {player.receiveMIDI(k,80,time)}
+            for k in beat.keys {player.receiveMIDI(k,0,time+0.1)}
+        }
+        player.stop()
+        player.savePractice(flush:true)
+        let reopened=Studio()
+        reopened.usePracticeStore(checkpoint)
+        guard reopened.duet,reopened.faster,reopened.speedPercent==70,
+              reopened.passage.loop,reopened.spots.first?.id==0 else {throw StudyError.empty}
+        let legato=Studio()
+        legato.begin(lessons[1])
+        legato.receiveMIDI(60,80,1)
+        legato.receiveMIDI(62,80,1.8)
+        guard legato.carried==[60],legato.matched,legato.step==1 else {throw StudyError.empty}
+        legato.receiveMIDI(60,0,1.85)
+        legato.receiveMIDI(62,0,2.0)
+        guard legato.step==2,legato.wrong.isEmpty,legato.metrics.total.extra==0 else {throw StudyError.empty}
+        studio.useArchive(TakeArchive(folder:temp))
         studio.record()
         for k in [60,64,67]{studio.press(k,80)}
         try await Task.sleep(for:.milliseconds(200))
         studio.stop()
+        let fresh=Studio()
+        fresh.useArchive(TakeArchive(folder:temp))
+        guard fresh.take==studio.take else {throw StudyError.empty}
         let url=folder.appending(path:"check.mid")
         try midiFile(studio.take,program:0).write(to:url)
         guard try Piece.load(url).notes.count==3 else {throw StudyError.empty}
         studio.take=[]
         studio.begin(song)
         var excerpt=studio.passage
-        excerpt.last=2
+        excerpt.markEnd(at:2)
         var plan=MoviePlan(excerpt,song.title,song.tip,true,false)
         plan.sound=0
         let movie=MovieExport(plan,background:try MovieCanvas.sky(plan))
         report("Songs \(notes) OK, MIDI OK, exporting…")
         try await movie.run(to:folder.appending(path:"check.mp4")){_ in}
-        report("PASS \(StudySong.all.count) songs, \(notes) notes, two hands, practice, MIDI, MP4. Audio \(studio.audio.rate) Hz / \(studio.audio.frames)")
+        report("PASS \(lessons.count) drills, \(StudySong.all.count) songs, \(notes) notes, calibration, two hands, solo staff selection, solo section timing, restore, trouble, speed, duet, legato, modal isolation, pitch, rhythm, autosave, MIDI, MP4. Audio \(studio.audio.rate) Hz / \(studio.audio.frames)")
     } catch { report("FAILED "+String(describing:error)) }
 }
 #endif

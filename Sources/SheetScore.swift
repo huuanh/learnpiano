@@ -23,6 +23,7 @@ struct SheetScore:Codable {
     var missingBars:[String]?
     var graces:[Grace]?
     var playGraces:Bool?
+    var measures:[MeasureSpec]?
     var text:String {
         steps.map { row in row.tones.map{ noteName($0.key) }.joined(separator:"+") }.joined(separator:"  ")
     }
@@ -56,7 +57,8 @@ struct SheetScore:Codable {
             rows.append(Step(time:old?.time ?? Double(i),tones:tones))
         }
         return SheetScore(steps:rows,bpm:bpm,reviewBars:original?.reviewBars,missingBars:original?.missingBars,
-                          graces:sameCount ? original?.graces : nil,playGraces:sameCount ? original?.playGraces : nil)
+                          graces:sameCount ? original?.graces : nil,playGraces:sameCount ? original?.playGraces : nil,
+                          measures:sameCount ? original?.measures:nil)
     }
     func piece(_ title:String)throws->Piece {
         var events=[Event]()
@@ -88,7 +90,15 @@ struct SheetScore:Codable {
         }
         events.sort { $0.time==$1.time ? $0.value<$1.value : $0.time<$1.time }
         let lanes=Set(events.lazy.filter{$0.value>0}.map(\.lane))
-        return try Piece.from(events,title:title,printedStaves:lanes==[1,2])
+        var piece=try Piece.from(events,title:title,printedStaves:lanes==[1,2])
+        let positions=piece.notes.map { note -> Range<Double> in
+            let start=note.start/seconds
+            let end=note.end/seconds
+            return start..<(measures==nil && abs(end-start-0.88)<0.001 ? start+1:end)
+        }
+        if let measures,!measures.isEmpty {piece.written=WrittenTime(positions:positions,measures:measures)}
+        else {piece.written = .regular(positions,estimated:true)}
+        return piece
     }
 }
 

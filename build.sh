@@ -25,14 +25,20 @@ cat > "$app/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>MayPiano</string>
 <key>CFBundleIdentifier</key><string>local.xiu.MayPiano</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.7.2</string>
-<key>CFBundleVersion</key><string>13</string>
+<key>CFBundleShortVersionString</key><string>0.9.8</string>
+<key>CFBundleVersion</key><string>24</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 </dict></plist>
 PLIST
 if [ -f Design/MayPiano.icns ]; then cp Design/MayPiano.icns "$app/Resources/"; fi
 mkdir -p "$app/Resources/Songbook"
-cp Songbook/*.mid Songbook/README.md "$app/Resources/Songbook/"
+# Drop retired songbook arrangements from incremental app builds.
+for midi in "$app/Resources/Songbook"/trinh-*.mid; do
+    if [[ -f "$midi" && ! -f "Songbook/${midi##*/}" ]]; then
+        unlink "$midi"
+    fi
+done
+cp Songbook/*.mid Songbook/Trinh.tsv Songbook/HappyNewYear.tsv Songbook/README.md "$app/Resources/Songbook/"
 codesign -s - --force "$bundle"
 codesign --verify --strict --all-architectures "$bundle"

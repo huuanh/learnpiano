@@ -6,6 +6,11 @@ import Foundation
     static func main() throws {
         verifyTouch()
         try checkStudy()
+        try checkPracticeTools()
+        try checkCoach()
+        checkFollowing()
+        try checkPracticeUpdates()
+        try checkNotation()
         try checkSongbook()
         try checkHands()
         try checkScores()
@@ -93,18 +98,35 @@ import Foundation
                 events += [k,v]
             }
             input.configure { n,v in precondition(out.send(n == -1 ? -64 : n,v)) }
-            var list = MIDIEventList()
-            let words: [UInt32] = [0x20903c62,0x20b0407f,0x20903c00,0x20b04000]
-            withUnsafeMutablePointer(to:&list) { ptr in
-                let pkt = MIDIEventListInit(ptr,._1_0)
-                _ = MIDIEventListAdd(ptr,MemoryLayout<MIDIEventList>.size,pkt,0,words.count,words)
-                precondition(MIDIReceivedEventList(source,ptr) == noErr)
+            func send(_ words:[UInt32]) {
+                var list = MIDIEventList()
+                withUnsafeMutablePointer(to:&list) { ptr in
+                    let pkt = MIDIEventListInit(ptr,._1_0)
+                    _ = MIDIEventListAdd(ptr,MemoryLayout<MIDIEventList>.size,pkt,0,words.count,words)
+                    precondition(MIDIReceivedEventList(source,ptr) == noErr)
+                }
+                RunLoop.current.run(until:Date().addingTimeInterval(0.5))
             }
-            RunLoop.current.run(until:Date().addingTimeInterval(0.5))
+            send([0x20903c62,0x20b0407f,0x20903c00,0x20b04000])
             print("Input:",events,"Output:",bytes)
             precondition(events == [60,98,-1,127,60,0,-1,0])
             precondition(bytes as? [UInt32] == [0x20903c62,0x20b0407f,0x20803c00,0x20b04000])
             print("PASS • virtual MIDI input → output")
+            let recorder=Studio()
+            recorder.record()
+            input.receive=recorder.receiveMIDI
+            var live=[Int]()
+            input.configure { n,v in DispatchQueue.main.async { live += [n,v] } }
+            precondition(input.setManualSustain(true))
+            send([0x20b0407f,0x20b04000])
+            precondition(live == [-1,127])
+            precondition(input.setManualSustain(false))
+            send([0x20903c62,0x20b07b00,0x20903e56,0x20b07800])
+            precondition(live == [-1,127,-1,0,60,98,-2,123,62,86,-2,120])
+            precondition(recorder.recording && recorder.active.isEmpty)
+            precondition(recorder.take.filter{$0.key>=0}.map(\.key)==[60,60,62,62])
+            recorder.stop()
+            print("PASS • virtual MIDI pedal override and all-notes-off during capture")
         }
     }
 }

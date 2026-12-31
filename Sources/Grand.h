@@ -1,3 +1,4 @@
+#include "../Core/MayCore.h"
 #pragma once
 #include <AudioToolbox/AudioToolbox.h>
 #ifdef __cplusplus

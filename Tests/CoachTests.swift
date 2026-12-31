@@ -1,0 +1,111 @@
+import Foundation
+
+func checkCoach() throws {
+    let temporary=FileManager.default.temporaryDirectory.appending(path:UUID().uuidString)
+    defer {try? FileManager.default.removeItem(at:temporary)}
+    func strike(_ s:Studio,_ keys:[Int],_ time:Double) {
+        for note in keys {s.receiveMIDI(note,72,time)}
+        for note in keys {s.receiveMIDI(note,0,time+0.04)}
+    }
+    let s=Studio()
+    s.usePracticeStore(PracticeStore(folder:temporary))
+    s.begin(lessons[6])
+    s.passage.markStart(at:4)
+    s.passage.markEnd(at:11)
+    s.chooseHand(2)
+    s.setDuet(true)
+    s.setFaster(true)
+    precondition(s.speedPercent==65 && s.passage.loop && s.hasIntro)
+    s.playIntro()
+    precondition(s.backingKeys==Set(s.passage.full[4].keys))
+    precondition(s.active.isEmpty && s.metrics.steps==0)
+    s.advanceBacking(at:clock()+2)
+    precondition(s.backingKeys.isEmpty)
+    strike(s,[21],1)
+    strike(s,[21],2)
+    precondition(s.spots.count==1 && s.spots[0].id==1 && s.spots[0].mistakes.pitch==2)
+    strike(s,s.target,3)
+    let position=s.step
+    s.savePractice(flush:true)
+    let restored=Studio()
+    restored.usePracticeStore(PracticeStore(folder:temporary))
+    precondition(restored.practice && restored.passage.piece.title==lessons[6].title)
+    precondition(restored.step==position && restored.passage.selection==4..<12 && restored.passage.hand==2)
+    precondition(restored.duet && restored.faster && restored.passage.loop && restored.speedPercent==65)
+    precondition(restored.trouble==s.trouble && restored.backingKeys.isEmpty && !restored.playing)
+    restored.drill(1)
+    precondition(restored.passage.selection==4..<8 && restored.step==restored.passage.first)
+    restored.chooseHand(1)
+    precondition(restored.spots.isEmpty)
+    restored.chooseHand(2)
+    restored.clearTrouble()
+    precondition(restored.spots.isEmpty)
+    restored.practice=false
+    restored.savePractice(flush:true)
+    let free=Studio()
+    free.usePracticeStore(PracticeStore(folder:temporary))
+    precondition(!free.practice && free.hasLesson)
+    free.resumeLesson()
+    precondition(free.practice && free.passage.hand==2 && free.passage.selection==4..<8)
+    let folder=URL(fileURLWithPath:CommandLine.arguments.contains("--bundled") ? "May Piano.app/Contents/Resources/Songbook":"Songbook")
+    let song=StudySong.catalog(in:folder).first{$0.id=="trinh-cat-bui-piano-5"}!
+    let piece=try song.load(in:folder)
+    free.begin(piece)
+    free.passage.selectSection(piece.sections[5])
+    free.chooseHand(1)
+    free.changeSpeed(85)
+    free.jump(free.passage.first+2)
+    free.savePractice(flush:true)
+    let reopened=Studio()
+    reopened.usePracticeStore(PracticeStore(folder:temporary))
+    precondition(reopened.step==free.step && reopened.passage.clip().events==free.passage.clip().events)
+    precondition(reopened.passage.notation.stepBar[reopened.step]==41)
+    try Data([0,1,2]).write(to:temporary.appending(path:"position-v1.plist"))
+    precondition(PracticeStore(folder:temporary).read()==nil)
+    print("PASS • session restore, source A–B, second pass, per-hand trouble, drill, free play, corrupt checkpoint")
+
+    let trainer=Studio()
+    trainer.begin(lessons[5])
+    trainer.chooseHand(2)
+    trainer.setDuet(true)
+    trainer.setFaster(true)
+    func lap(_ time:Double,late:Bool=false) {
+        let speed=trainer.passage.speed
+        for i in 0..<4 {
+            let at=time+Double(i)*2/speed+(late && i==2 ? 0.5:0)
+            let keys=trainer.target
+            for key in keys {trainer.receiveMIDI(key,75,at)}
+            precondition(trainer.matched && trainer.active==Set(keys))
+            precondition(trainer.backingKeys.contains(trainer.passage.full[i].keys.min()!))
+            for key in keys {trainer.receiveMIDI(key,0,at+0.1)}
+        }
+    }
+    lap(0)
+    precondition(trainer.speedPercent==70 && trainer.laps==1 && trainer.report.hands[.left]==nil)
+    lap(20,late:true)
+    precondition(trainer.speedPercent==70 && trainer.spots.first?.mistakes.timing==2)
+    strike(trainer,[24],39)
+    lap(40)
+    precondition(trainer.speedPercent==70)
+    trainer.changeSpeed(98)
+    lap(60)
+    precondition(trainer.speedPercent==100)
+    lap(80)
+    precondition(trainer.speedPercent==100)
+    trainer.toggleLoop()
+    precondition(!trainer.faster && !trainer.passage.loop)
+    trainer.stop()
+    precondition(trainer.active.isEmpty && trainer.backingKeys.isEmpty)
+    trainer.begin(lessons[6])
+    trainer.chooseHand(1)
+    trainer.setDuet(true)
+    strike(trainer,trainer.target,0)
+    let begin=clock()
+    precondition(trainer.backingKeys.isEmpty)
+    trainer.advanceBacking(at:begin+0.68)
+    precondition(trainer.backingKeys==[60] && trainer.step==1 && trainer.metrics.steps==1)
+    trainer.receiveMIDI(-2,123,1)
+    trainer.advanceBacking(at:begin+1.35)
+    precondition(trainer.backingKeys.isEmpty)
+    print("PASS • correct, late and failed laps, speed cap, live duet, independent score, delayed fills and all-notes-off")
+}

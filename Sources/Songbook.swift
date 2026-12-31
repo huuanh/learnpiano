@@ -1,7 +1,12 @@
 import Foundation
 
 enum SongGenre:String,CaseIterable {
-    case viet="Nhạc Việt",world="Quốc tế",cinema="Phim & piano",classical="Cổ điển"
+    case viet="Nhạc Việt",trinh="Nhạc Trịnh",world="Quốc tế",cinema="Phim & piano",classical="Cổ điển"
+}
+
+struct SongSection:Codable,Identifiable {
+    let id:Int  // zero-based bar number
+    let name:String
 }
 
 struct StudySong:Identifiable {
@@ -14,30 +19,172 @@ struct StudySong:Identifiable {
     let tip:String
     let fits61:Bool
     let aliases:String
+    let chords:[String]
+    let sections:[SongSection]
+    private let searchText:String
+    private struct GuideBar {
+        let chord:String
+        let right,left:[Int]
+        let split:Int
+    }
+    private var guide=[GuideBar]()
 
     init(_ id:String,_ level:Int,_ genre:SongGenre,_ title:String,_ artist:String,_ edition:String,
-         _ tip:String,wide:Bool=false,aliases:String="") {
+         _ tip:String,wide:Bool=false,aliases:String="",chords:[String]=[],sections:[SongSection]=[]) {
+        self.chords=chords; self.sections=sections
         self.id=id; self.level=level; self.genre=genre; self.title=title
         self.artist=artist; self.edition=edition; self.tip=tip
         self.fits61 = !wide; self.aliases=aliases
+        searchText=Self.words([title,artist,genre.rawValue,edition,aliases].joined(separator:" ")).joined(separator:" ")
+    }
+    private static func words(_ string:String)->[Substring] {
+        let text=string.lowercased().folding(options:.diacriticInsensitive,locale:Locale(identifier:"en_US_POSIX"))
+            .replacingOccurrences(of:"đ",with:"d")
+        return text.split{!$0.isLetter && !$0.isNumber}
     }
     func matches(_ query:String)->Bool {
-        func words(_ string:String)->[Substring] {
-            let text=string.lowercased().folding(options:.diacriticInsensitive,locale:Locale(identifier:"en_US_POSIX"))
-                .replacingOccurrences(of:"đ",with:"d")
-            return text.split{!$0.isLetter && !$0.isNumber}
+        query.isEmpty || Self.words(query).allSatisfy{searchText.contains(String($0))}
+    }
+    static let trinhTitles=all.filter{$0.genre == .trinh && $0.level==1}.map(\.title)
+    func inGenre(_ selected:String,song:String="")->Bool {
+        if selected==SongGenre.trinh.rawValue {
+            return genre == .trinh && (song.isEmpty || title==song)
         }
-        let index=words([title,artist,genre.rawValue,edition,aliases].joined(separator:" ")).joined(separator:" ")
-        return words(query).allSatisfy{index.contains(String($0))}
+        return selected.isEmpty || selected==genre.rawValue || (genre == .trinh && selected==SongGenre.viet.rawValue)
     }
     func load(in folder:URL?=Bundle.main.resourceURL?.appending(path:"Songbook")) throws->Piece {
         guard let folder else { throw StudyError.unsupported }
-        let raw=try Piece.load(folder.appending(path:id+".mid"),trebleFirst:id != "prelude")
-        return Piece(title:title,tip:tip,notes:raw.notes,pedals:raw.pedals,analysisKey:raw.analysisKey)
+        // SMF encodes the time signature, but has no standard pickup field.
+        let pickup:[String:Double]=["birthday":1,"auld":1,"laputa":1,"elise-theme":1,
+            "thang-cuoi":1,"thang-cuoi-rai":1,"beo-dat-may-troi":1,"beo-dat-may-troi-luyen":1,
+            "elise":0.5,"turca":1,"chopin":1]
+        var raw=try Piece.load(folder.appending(path:id+".mid"),trebleFirst:id != "prelude",pickup:pickup[id] ?? 0)
+        if !guide.isEmpty {
+            guard var timing=raw.written,timing.measures.count==guide.count else {throw StudyError.unsupported}
+            var right=Array(repeating:0,count:guide.count),left=right
+            var splits=[Int:Int]()
+            for i in raw.notes.indices {
+                let position=timing.positions[i]
+                let bar=Int((position.lowerBound*96).rounded())/384
+                guard guide.indices.contains(bar) else {throw StudyError.unsupported}
+                let hints=guide[bar]
+                if raw.notes[i].printedHand == .right {
+                    guard hints.right.indices.contains(right[bar]) else {throw StudyError.unsupported}
+                    raw.notes[i].printedFinger=hints.right[right[bar]]
+                    right[bar]+=1
+                    if hints.split>0 && (position.upperBound-position.lowerBound)*2>Double(hints.split)+0.01 {
+                        splits[i]=hints.split*48
+                    }
+                } else {
+                    if level==4 {
+                        guard hints.left.indices.contains(left[bar]) else {throw StudyError.unsupported}
+                        raw.notes[i].printedFinger=hints.left[left[bar]]
+                    } else {raw.notes[i].printedFinger=0}
+                    left[bar]+=1
+                }
+            }
+            guard right==guide.map({$0.right.count}),level != 4 || left==guide.map({$0.left.count}) else {throw StudyError.unsupported}
+            timing.tieAfterTicks=splits
+            // The same black key is A flat in Fm/C and G sharp in E major.
+            timing.sharpBars=Set(guide.indices.filter{guide[$0].chord=="E"})
+            raw.written=timing
+            raw.notes=Fingering.analyze(raw.notes)
+        }
+        return Piece(title:title,tip:tip,notes:raw.notes,pedals:raw.pedals,analysisKey:raw.analysisKey,written:raw.written,chords:chords,sections:sections,preferSharps:genre == .trinh,catalogID:id)
+    }
+
+    private static func happyNewYear(in folder:URL?)->[StudySong] {
+        guard let file=folder?.appending(path:"HappyNewYear.tsv"),
+              let data=try? String(contentsOf:file,encoding:.utf8) else {return []}
+        let guide:[GuideBar]=data.split(separator:"\n").dropFirst().compactMap { row in
+            let columns=row.split(separator:"\t")
+            guard columns.count==5,let split=Int(columns[4]) else {return nil}
+            return GuideBar(chord:String(columns[1]),right:columns[2].compactMap(\.wholeNumberValue),
+                            left:columns[3].compactMap(\.wholeNumberValue),split:split)
+        }
+        guard guide.count==59 else {return []}
+        let sections:[SongSection]=[
+            .init(id:0,name:"Dạo đầu"),.init(id:8,name:"Phiên khúc"),
+            .init(id:28,name:"Điệp khúc · Lượt 1"),.init(id:37,name:"Điệp khúc · Lượt 2"),
+            .init(id:44,name:"You and I · Lượt 1"),.init(id:49,name:"You and I · Lượt 2"),
+            .init(id:54,name:"Kết")
+        ]
+        let versions=[
+            ("Nốt trầm","Giữ một nốt trầm mỗi ô. Bạn có thể chọn riêng tay phải để học giai điệu trước."),
+            ("Đổi bass","Chơi nốt trầm ở phách 1 và 3. Đếm đều khi tay phải chuyển sang nốt móc đơn."),
+            ("Hợp âm","Bấm các nốt tay trái cùng lúc. Nhả Đô và Rê để tay phải chơi lại ở ô 16."),
+            ("Theo PDF","Chơi theo số ngón trên bản in. Ở ô 16, nhả Đô và Rê tay trái trước phách 4."),
+            ("Đệm rải","Tập riêng tay trái ở tốc độ 50%. Giữ giai điệu nổi lên trên các nốt móc đơn.")
+        ]
+        return versions.enumerated().map { i,v in
+            let edition=v.0+" · 59 ô · "+String(56+8*i)+" BPM"
+            var song=StudySong("happy-new-year-"+String(i+1),i+1,.world,"Happy New Year","ABBA",edition,v.1,
+                               aliases:"SoniaPiano Chúc mừng năm mới",chords:guide.map(\.chord),sections:sections)
+            song.guide=guide
+            return song
+        }
     }
 
     static let levels=["Mới bắt đầu","Dễ","Trung bình","Khá","Nâng cao"]
-    static let all:[StudySong]=[
+    static let all=catalog(in:Bundle.main.resourceURL?.appending(path:"Songbook"))
+
+    // Read just the index when browsing. MIDI parsing and fingering run on selection.
+    static func catalog(in folder:URL?)->[StudySong] {
+        let base=(standard+newYear+happyNewYear(in:folder)).sorted{$0.level<$1.level}
+        guard let url=folder?.appending(path:"Trinh.tsv"),
+              let index=try? String(contentsOf:url,encoding:.utf8) else {return base}
+        let tips=[
+            "Tập từng câu tay phải. Tay trái giữ một nốt trầm mỗi ô.",
+            "Chơi tay trái hai lần mỗi ô. Giữ giai điệu tay phải liền tiếng.",
+            "Giữ đều nhịp tay trái và nhấn nhẹ nốt đầu câu tay phải.",
+            "Giữ nốt trên cùng nổi rõ khi thêm bè dưới và rải tay trái.",
+            "Tập riêng từng đoạn ở 65%. Chơi bè trong nhẹ hơn giai điệu."
+        ]
+        let studies:[StudySong]=index.split(whereSeparator:{$0.isNewline}).dropFirst().compactMap { line in
+            let row=line.split(separator:"\t",omittingEmptySubsequences:false).map(String.init)
+            guard row.count==8,let level=Int(row[2]),(1...tips.count).contains(level) else {return nil}
+            let chords=row[5].split(separator:" ").map(String.init)
+            let sections:[SongSection]=row[6].split(separator:"|").compactMap { field in
+                let pair=field.split(separator:":",maxSplits:1)
+                guard pair.count==2,let bar=Int(pair[0]),bar>0,bar<=chords.count else {return nil}
+                return SongSection(id:bar-1,name:String(pair[1]))
+            }
+            guard sections.first?.id==0 else {return nil}
+            let description="Trọn bài · \(chords.count) ô · \(row[3]) BPM"
+            return StudySong("trinh-"+row[0],level,.trinh,row[1],"Trịnh Công Sơn",description,tips[level-1],
+                             aliases:"TCS nhạc Việt cả bài "+levels[level-1],chords:chords,sections:sections)
+        }
+        return (base+studies).sorted{$0.level<$1.level}
+    }
+
+    private static let newYear:[StudySong] = {
+        let refrain="F G Em Am F C/E Dm G"
+        let chords=[
+            "F C/E Dm G", "C Em F C/E Dm Am F G", "C Em F Am Dm C/E Gsus4 G",
+            refrain, "Am Em Dm Am F Dm Gsus4 G", refrain, "F C/E G C"
+        ].joined(separator:" ").split(separator:" ").map(String.init)
+        let sections:[SongSection]=[
+            .init(id:0,name:"Mở đầu"), .init(id:4,name:"Phiên khúc 1"),
+            .init(id:12,name:"Phiên khúc 2"), .init(id:20,name:"Điệp khúc"),
+            .init(id:28,name:"Chuyển đoạn"), .init(id:36,name:"Điệp khúc cuối"),
+            .init(id:44,name:"Kết")
+        ]
+        let arrangements=[
+            (60,"Giai điệu chậm","Đếm hai nhóm ba phách nhỏ. Tập tay phải trước, rồi giữ một nốt trầm mỗi ô."),
+            (66,"Đổi bass","Đổi nốt tay trái ở phách nhỏ 1 và 4. Giữ đều nhịp khi tay phải chơi nốt ngắn."),
+            (72,"Hợp âm","Chơi nhẹ hai nốt cùng lúc ở tay trái. Từ ô 21, xen kẽ nốt trầm và hợp âm."),
+            (78,"Đệm rải","Rải đều sáu nốt mỗi ô. Nhấn nhẹ nốt thứ nhất và thứ tư, giữ tay phải liền tiếng."),
+            (84,"Hòa âm hai tay","Giữ giai điệu trên cùng nổi rõ. Tập riêng đoạn chuyển ở ô 29 trước khi ghép hai tay.")
+        ]
+        return arrangements.enumerated().map { i,arrangement in
+            let (tempo,edition,tip)=arrangement
+            return StudySong("chuong-nam-moi-"+String(i+1),i+1,.viet,"Chuông năm mới","Mây Piano · Sáng tác mới",
+                             edition+" · 48 ô · "+String(tempo)+" BPM",tip,
+                             aliases:"giao thừa New Year Bells piano 6/8",chords:chords,sections:sections)
+        }
+    }()
+
+    private static let standard:[StudySong]=[
         .init("chiec-den-ong-sao",1,.viet,"Chiếc đèn ông sao","Phạm Tuyên","Bản dễ","Giữ tay trái trọn ô. Tập đều bốn nốt Đô – Rê – Mi – Rê bằng tay phải.",aliases:"Trung thu thiếu nhi"),
         .init("ca-nha-thuong-nhau",1,.viet,"Cả nhà thương nhau","Phan Văn Minh","Bản dễ","Tay phải bắt đầu ở Đô5. Giữ tay trái trọn ô, nghe màu hợp âm thay đổi khi lặp lại.",aliases:"thiếu nhi gia đình"),
         .init("bac-kim-thang",1,.viet,"Bắc kim thang","Dân ca Nam Bộ","Bản dễ","Tập chậm ba nốt Mi – Rê – Đô. Đặt sẵn ngón cái ở Sol4 trước khi đổi câu.",aliases:"đồng dao thiếu nhi"),

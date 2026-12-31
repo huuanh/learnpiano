@@ -7,13 +7,14 @@ struct LibraryView:View {
     @State private var songs=true
     @State private var query=""
     @State private var genre=""
+    @State private var trinhTitle=""
     @State private var level=0
     @State private var errorText=""
     @AppStorage("songbook.only61") private var only61=false
 
     private var filtered:[StudySong] {
         StudySong.all.filter { item in
-            (genre.isEmpty || item.genre.rawValue==genre) && (level==0 || item.level==level)
+            item.inGenre(genre,song:trinhTitle) && (level==0 || item.level==level)
             && (!only61 || item.fits61) && item.matches(query)
         }
     }
@@ -41,11 +42,17 @@ struct LibraryView:View {
                 }.labelsHidden().frame(width:144)
                 Toggle("Vừa 61 phím",isOn:$only61).help("Chỉ hiện bài trong dải Đô2 đến Đô7 của GX61")
             }
+            if genre==SongGenre.trinh.rawValue {
+                Picker("Ca khúc",selection:$trinhTitle) {
+                    Text("Cả 5 ca khúc").tag("")
+                    ForEach(StudySong.trinhTitles,id:\.self){Text($0).tag($0)}
+                }.pickerStyle(.menu).frame(maxWidth:.infinity,alignment:.leading)
+            }
             if list.isEmpty {
                 VStack(spacing:12) {
                     Image(systemName:"music.note.list").font(.title)
                     Text("Không có bài phù hợp").font(.headline)
-                    Button("Xóa bộ lọc") { query=""; genre=""; level=0; only61=false }
+                    Button("Xóa bộ lọc") { query=""; genre=""; trinhTitle=""; level=0; only61=false }
                 }.frame(maxWidth:.infinity,maxHeight:.infinity)
             } else {
                 ScrollView {
@@ -62,7 +69,7 @@ struct LibraryView:View {
                             }
                         }
                     }.padding(.trailing,12)
-                }.id([query,genre,String(level),String(only61)])
+                }.id([query,genre,trinhTitle,String(level),String(only61)])
             }
         }
     }
@@ -77,6 +84,9 @@ struct LibraryView:View {
                     Text(song.artist + "  ·  " + song.genre.rawValue).font(.system(size:12)).foregroundStyle(dim)
                 }.lineLimit(1)
                 Spacer()
+                if let bar=s.savedBars[song.id] {
+                    Label("Ô \(bar)",systemImage:"bookmark.fill").font(.caption).foregroundStyle(mint)
+                }
                 if !song.fits61 {
                     Text("Ngoài 61 phím").font(.caption).foregroundStyle(peach)
                         .help("Một số nốt nằm ngoài dải Đô2 đến Đô7. Hãy dùng LX706.")
@@ -102,7 +112,8 @@ struct LibraryView:View {
                 Spacer()
                 Button("Đóng") { s.showLibrary=false }.keyboardShortcut(.cancelAction)
             }
-            if songs { catalog.frame(height:430) }
+            ResumeLessonButton(s:s)
+            if songs { catalog.frame(height:s.hasLesson ? 380:430) }
             else { drills.frame(height:430) }
             Divider()
             HStack {
@@ -118,7 +129,7 @@ struct LibraryView:View {
     }
     private var drills:some View {
         VStack(alignment:.leading,spacing:5) {
-            Text("Ngón 1 là ngón cái, ngón 5 là ngón út. Bấm đủ nốt rồi nhả tay để qua bước.").foregroundStyle(dim)
+            Text("Ngón 1 là ngón cái, ngón 5 là ngón út. Bấm đủ nốt rồi nối sang bước sau hoặc nhả tay.").foregroundStyle(dim)
             ForEach(lessons.indices,id:\.self) { i in
                 let piece=lessons[i]
                 Button { s.begin(piece) } label: {
@@ -143,10 +154,10 @@ struct LessonPanel:View {
     var list:Passage { s.passage }
     var message:String {
         if s.listening { return "Quan sát phím sáng rồi thử chơi lại." }
-        if s.matched { return "Đúng rồi! Nhả tay để tiếp tục." }
+        if s.matched { return "Đúng rồi! Chơi tiếp hoặc nhả tay." }
         if s.current==nil { return "Hoàn thành · \(list.last-list.first+1-s.wrong.count)/\(list.last-list.first+1) bước đúng ngay lần đầu" }
         if !s.active.isEmpty {
-            let extra=s.active.filter { n in !s.target.contains { list.piece.flexible ? $0%12==n%12 : $0==n } }
+            let extra=s.practiceKeys.filter { n in !s.target.contains { list.piece.flexible ? $0%12==n%12 : $0==n } }
             if !extra.isEmpty { return "Nhả phím đỏ  ·  "+extra.sorted().map(noteName).joined(separator:"  ") }
         }
         if let beat=s.current {
@@ -175,6 +186,24 @@ struct LessonPanel:View {
                 }
                 Text(s.laps>0 && list.loop ? "Vòng \(s.laps+1)" : "Bước \(min(list.last,s.step)-list.first+1) / \(list.last-list.first+1)").foregroundStyle(mint).monospacedDigit()
             }
+            HStack {
+                Menu {CoachControls(s:s)} label:{
+                    Label("Trợ tập",systemImage:s.duet ? "pianokeys":"slider.horizontal.3")
+                }.menuStyle(.borderlessButton).fixedSize().foregroundStyle(s.duet || s.faster ? peach:mint).disabled(s.playing)
+                Button {s.showScorePage=true} label:{Label("Toàn bản",systemImage:"book.pages")}.foregroundStyle(mint)
+                Button(s.showStaff ? "Thẻ nốt":"Hai khuông"){s.showStaff.toggle()}.foregroundStyle(mint)
+                Spacer()
+                if let cue=list.chordCue(at:s.step) {
+                    Text(cue).bold().foregroundStyle(peach).lineLimit(1)
+                    Spacer()
+                }
+                Button {s.stop();s.showReport=true} label:{
+                    Label(s.report.steps==0 ? "Điểm từng tay":s.report.total.summary,systemImage:"chart.bar.fill")
+                }.foregroundStyle(mint).disabled(s.playing)
+            }
+            if s.showStaff {
+                GrandStaff(s:s).frame(height:112)
+            } else {
             Text(list.piece.tip).font(.system(size:14)).foregroundStyle(Color(0xe1e6f5)).lineLimit(1).minimumScaleFactor(0.7)
             HStack(spacing:7) {
                 ForEach(visible,id:\.self) { i in
@@ -189,6 +218,7 @@ struct LessonPanel:View {
                     }.disabled(s.playing).help("Đến bước \(i+1)")
                 }
             }
+            }
             HStack {
                 Text(message).font(.system(size:17,weight:.medium)).foregroundStyle(s.matched || s.current==nil ? mint : .white).lineLimit(1).minimumScaleFactor(0.65)
                 Spacer()
@@ -200,9 +230,10 @@ struct LessonPanel:View {
                 Button { s.jump(s.step-1) } label: { Image(systemName:"chevron.left") }.disabled(s.step<=list.first)
                 Slider(value:Binding(get:{Double(min(s.step,list.last))},set:{s.jump(Int($0.rounded()))}),in:Double(list.first)...Double(max(list.first+1,list.last)),step:1).disabled(list.last==list.first).accessibilityLabel("Chọn bước")
                 Button { s.jump(s.step+1) } label: { Image(systemName:"chevron.right") }.disabled(s.step>=list.last)
-                Button("A  \(list.first+1)") { s.passage.first=s.step; s.jump(s.step) }.disabled(s.current==nil).help("Đánh dấu đầu đoạn")
-                Button("B  \(list.last+1)") { s.passage.last=s.step; s.jump(list.first) }.disabled(s.current==nil).help("Đánh dấu cuối đoạn, gồm cả bước này")
-                Button("Cả bài") { s.passage.first=0; s.passage.last=list.beats.count-1; s.jump(0) }.foregroundStyle(mint)
+                SectionMenu(s:s).menuStyle(.borderlessButton).fixedSize()
+                Button("A  \(list.first+1)") { s.passage.markStart(at:s.step); s.jump(s.step) }.disabled(s.current==nil).help("Đánh dấu đầu đoạn")
+                Button("B  \(list.last+1)") { s.passage.markEnd(at:s.step); s.jump(list.first) }.disabled(s.current==nil).help("Đánh dấu cuối đoạn, gồm cả bước này")
+                Button("Cả bài") { s.passage.selectSection(nil); s.jump(0) }.foregroundStyle(mint)
             }.disabled(s.playing)
         }.padding(18).frame(width:640).background(Color(0x0c1326).opacity(0.82),in:RoundedRectangle(cornerRadius:21)).padding(.leading,28).padding(.bottom,30)
     }
@@ -217,16 +248,16 @@ struct LessonBar:View {
         Menu {
             ForEach(0...2,id:\.self) { i in
                 Button(["Cả hai tay","Tay trái","Tay phải"][i]) {
-                    s.passage.filter(i); s.jump(0)
-                }.disabled(i != 0 && !s.passage.piece.notes.contains(where:{ $0.hand.rawValue==i }))
+                    s.chooseHand(i)
+                }.disabled(!s.passage.canFilter(i))
             }
-        } label: { Text(["Cả hai tay","Tay trái","Tay phải"][s.passage.hand]) }.fixedSize().disabled(s.playing)
+        } label: { Text(["Cả hai tay","Tay trái","Tay phải"][s.passage.hand]+(s.duet ? " + đệm":"")) }.fixedSize().disabled(s.playing)
         Menu {
             ForEach([50,65,75,85,100,125],id:\.self) { n in
-                Button("\(n)%") { s.passage.speed=Double(n)/100 }
+                Button("\(n)%") { s.changeSpeed(n) }
             }
-        } label: { Text("\(Int(s.passage.speed*100))%") }.fixedSize().disabled(s.playing)
-        Button { s.passage.loop.toggle() } label: {
+        } label: { Text("\(s.speedPercent)%"+(s.faster ? " ↑":"")) }.fixedSize().disabled(s.playing)
+        Button { s.toggleLoop() } label: {
             Chip(icon:"repeat",label:s.passage.loop ? "Đang lặp" : "Lặp",color:s.passage.loop ? mint : dim)
         }
         Button { s.playing ? s.stop() : s.listen() } label: {

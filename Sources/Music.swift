@@ -22,7 +22,7 @@ func chord(_ notes: Set<Int>) -> String {
     return pitches.count == 2 ? "2 nốt" : "\(pitches.count) nốt"
 }
 
-struct Event: Equatable {
+struct Event: Equatable, Codable {
     var time: Double
     var key: Int // -1 for sustain
     var value: Int

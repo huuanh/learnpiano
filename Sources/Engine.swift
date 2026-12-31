@@ -13,11 +13,26 @@ final class Input {
     private var liveID: UInt32 = 0
     private var generation = 0
     private var down = Set<Int>()
+    private var manualSustain = false
+    private var hardwareSustain = 0
+    // Combine both pedals on the same path as incoming notes. A pending UI
+    // callback must not cut a sustained chord or leave the audio pedal latched.
+    func setManualSustain(_ on:Bool) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        manualSustain = on
+        guard let live else { return false }
+        live(-1,on ? 127 : hardwareSustain)
+        return true
+    }
     func configure(_ action: ((Int,Int)->Void)?) {
         lock.lock()
         defer { lock.unlock() }
         if action == nil {
             for n in down { live?(n,0) }
+            if manualSustain || hardwareSustain >= 64 { live?(-1,0) }
+            hardwareSustain = 0
+            manualSustain = false
             down.removeAll()
             generation &+= 1
         }
@@ -31,9 +46,17 @@ final class Input {
         defer { lock.unlock() }
         guard liveID == id, let live else { return }
         let token = generation
-        if key != -2 {
+        if key == -2 {
+            down.removeAll()
+            hardwareSustain = 0
+            manualSustain = false
+            live(key,value)
+        } else if key == -1 {
+            hardwareSustain = value
+            if !manualSustain { live(key,value) }
+        } else {
             if value == 0 { down.remove(key) }
-            else if !down.insert(key).inserted && key >= 0 { live(key,0) }
+            else if !down.insert(key).inserted { live(key,0) }
             live(key,value)
         }
         DispatchQueue.main.async { [weak self] in
@@ -54,20 +77,12 @@ final class Input {
                 guard msg.type.rawValue == 2, let ctx else { return }
                 let pair = ctx.assumingMemoryBound(to: (Unmanaged<Input>,UInt32).self).pointee
                 let voice = msg.channelVoice1
-                let key: Int, value: Int
-                switch voice.status.rawValue {
-                case 8,9:
-                    key = Int(voice.note.number)
-                    value = voice.status.rawValue == 8 ? 0 : Int(voice.note.velocity)
-                case 11:
-                    let cc = voice.controlChange
-                    guard [64,120,123].contains(cc.index) else { return }
-                    key = cc.index == 64 ? -1 : -2
-                    value = Int(cc.data)
-                default: return
-                }
-                let input = pair.0.takeUnretainedValue()
-                input.handle(pair.1,key,value,stamp)
+                let status=Int32(voice.status.rawValue)<<4
+                let data1=status==176 ? voice.controlChange.index:voice.note.number
+                let data2=status==176 ? voice.controlChange.data:voice.note.velocity
+                var event=MPEvent()
+                guard mpDecode(status,Int32(data1),Int32(data2),&event) else {return}
+                pair.0.takeUnretainedValue().handle(pair.1,Int(event.key),Int(event.value),stamp)
             }, &context)
         } == noErr
     }

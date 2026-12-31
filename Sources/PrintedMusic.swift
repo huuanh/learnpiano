@@ -34,6 +34,7 @@ enum PrintedMusic {
         var check=[String](),missing=[String]()
         var graces=[SheetScore.Grace]()
         var offset=0.0
+        var measures=[MeasureSpec]()
         for (i,bars) in primary.enumerated() {
             try Task.checkCancellation()
             let extra=backup.count==primary.count ? backup[i] : nil
@@ -42,9 +43,13 @@ enum PrintedMusic {
             missing += music.missingBars ?? []
             graces += (music.graces ?? []).map { .init(time:$0.time+offset,lane:$0.lane,keys:$0.keys) }
             steps += music.steps.map { .init(time:$0.time+offset,tones:$0.tones) }
-            offset+=music.steps.map { $0.time+($0.tones.map(\.length).max() ?? 0) }.max() ?? 0
+            for var measure in music.measures ?? [] {
+                measure.start+=offset
+                measures.append(measure)
+            }
+            if let last=measures.last {offset=last.start+last.length}
         }
-        return SheetScore(steps:steps,reviewBars:check,missingBars:missing,graces:graces)
+        return SheetScore(steps:steps,reviewBars:check,missingBars:missing,graces:graces,measures:measures)
     }
 
     private static func export(_ source:URL,using executable:URL,resolution:Int?=nil)throws->[[Bar]] {
@@ -100,6 +105,7 @@ enum PrintedMusic {
         let review:Bool
         let layout:PrintedLayout?
         let fifths:Int
+        let signature:Meter
     }
 
     // Audiveris can assign real durations to a small ornamental run and pad
@@ -186,6 +192,7 @@ enum PrintedMusic {
         var divisions=Array(repeating:1.0,count:parts.count)
         var bars=[Bar]()
         var nominal:Double?
+        var signature=Meter()
         var twoStaves=false
         var bassLine:Int?
         var suspectBass=false
@@ -212,7 +219,12 @@ enum PrintedMusic {
                 for (index,child) in children.enumerated() {
                     guard let e=child as? XMLElement else { continue }
                     if e.name=="attributes" {
-                        if let time=e.elements(forName:"time").first { nominal=meter(time) }
+                        if let time=e.elements(forName:"time").first {
+                            nominal=meter(time)
+                            if let unit=Int(time.value("beat-type")),let length=nominal,length<=64,(1...32).contains(unit) {
+                                signature=Meter(Int((length*Double(unit)/4).rounded()),unit)
+                            }
+                        }
                         if !e.value("staves").isEmpty { twoStaves=e.value("staves")=="2" && parts.count==1 }
                         if let key=e.elements(forName:"key").first { fifths=Int(key.value("fifths")) ?? 0 }
                         for c in e.elements(forName:"clef") where c.attribute(forName:"number")?.stringValue=="2" {
@@ -334,7 +346,7 @@ enum PrintedMusic {
                 }
             }
             bars.append(Bar(number:number,length:barLength,attacks:attacks,
-                            incomplete:incomplete,review:suspect || incomplete,layout:visual,fifths:fifths))
+                            incomplete:incomplete,review:suspect || incomplete,layout:visual,fifths:fifths,signature:signature))
         }
         return restoreRhythm(bars)
     }
@@ -405,7 +417,7 @@ enum PrintedMusic {
             }
             guard open.isEmpty else { return bar }
             return Bar(number:bar.number,length:bar.length,attacks:notes,incomplete:false,
-                       review:true,layout:bar.layout,fifths:bar.fifths)
+                       review:true,layout:bar.layout,fifths:bar.fifths,signature:bar.signature)
         }
     }
 
@@ -420,8 +432,10 @@ enum PrintedMusic {
         var check=[String](),missing=[String]()
         var graces=[SheetScore.Grace]()
         let paired=primary.map(\.number)==alternate.map(\.number)
+        var measures=[MeasureSpec]()
         for (i,bar) in primary.enumerated() {
             let barLength=bar.length
+            if barLength>0 {measures.append(.init(start:start,length:barLength,meter:bar.signature))}
             var attacks=bar.attacks
             var unresolved=bar.incomplete
             if paired,bar.incomplete {
@@ -474,7 +488,7 @@ enum PrintedMusic {
             } else { rows.append(.init(time:note.start,tones:[note.tone])) }
         }
         guard !rows.isEmpty else { throw ScoreIssue("Không tìm được nốt piano. Thử Đọc nhanh hoặc nhập nốt thủ công.") }
-        return SheetScore(steps:rows,reviewBars:check,missingBars:missing,graces:graces)
+        return SheetScore(steps:rows,reviewBars:check,missingBars:missing,graces:graces,measures:measures)
     }
 }
 private extension XMLElement {

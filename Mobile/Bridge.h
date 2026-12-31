@@ -1,3 +1,4 @@
+#include "../Core/MayCore.h"
 #include <stdint.h>
 #ifdef __cplusplus
 extern "C" {

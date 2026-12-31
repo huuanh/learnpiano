@@ -1,0 +1,9 @@
+<resources>
+  <style name="MayTheme" parent="android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">#101626</item>
+    <item name="android:colorAccent">#96EFDD</item>
+    <item name="android:statusBarColor">#101626</item>
+    <item name="android:navigationBarColor">#101626</item>
+    <item name="android:fontFamily">sans</item>
+  </style>
+</resources>

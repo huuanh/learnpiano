@@ -60,10 +60,10 @@ struct MobileKeyboard:View {
             for n in ordered {
                 let rect=keys.rect(n,size.height)
                 let dark=black(n)
-                let active=s.active.contains(n)
+                let active=s.active.contains(n) || s.backingKeys.contains(n)
                 let hint=s.practice ? s.current?.notes.first(where:{$0.key==n}) : nil
-                let hue=hint?.hand == .left ? peach : mint
-                let down=active && s.practice && !s.playing && hint==nil ? Color(0xff7789):hue
+                let hue=(hint?.hand ?? s.handForKey(n)) == .left ? peach : mint
+                let down=s.active.contains(n) && !s.carried.contains(n) && s.practice && !s.playing && hint==nil ? Color(0xff7789):hue
                 let shape=Path(roundedRect:rect,cornerRadius:min(width/6,6))
                 if dark { c.fill(shape.offsetBy(dx:0,dy:4),with:.color(.black.opacity(0.32))) }
                 let fill:[Color]

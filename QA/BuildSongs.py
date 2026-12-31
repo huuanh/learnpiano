@@ -1,27 +1,15 @@
-"""Regenerate the short practice arrangements only. Durations are in eighths, s is a sixteenth."""
+"""Regenerate the practice arrangements. Durations are in eighths, s is a sixteenth."""
 from pathlib import Path
 from struct import pack
 import re
 from VietnameseSongs import build_vietnamese
+from TrinhSongs import build_trinh
+from MidiTrack import track
+from NewYear import build_new_year
+from HappyNewYear import build_happy_new_year
 
 OUT = Path(__file__).resolve().parents[1] / 'Songbook'
 OUT.mkdir(exist_ok=True)
-
-def vlq(n):
-    b = [n & 127]
-    while n > 127:
-        n >>= 7
-        b.insert(0, (n & 127) | 128)
-    return bytes(b)
-
-def track(events, end):
-    prev = 0
-    data = bytearray()
-    for tick, message in sorted(events):
-        data.extend(vlq(tick-prev) + message)
-        prev = tick
-    data.extend(vlq(end-prev)+b'\xff\x2f\x00')
-    return b'MTrk'+pack('>I',len(data))+data
 
 def pitch(token):
     # C..B are in octave 4, c..b in octave 5. Explicit octave overrides case.
@@ -152,3 +140,6 @@ song('elise-theme',94,three,['e:1 d#:1','e:1 d#:1 e:1 B:1 d:1 c:1','A:3 C:1 E:1 
       '-:6','A2:1 E3:1 A3:1 -:3','E2:1 E3:1 G#3:1 -:3','A2:1 E3:1 A3:4'],pickup=2)
 
 build_vietnamese(song)
+build_trinh(OUT, track)
+build_new_year(OUT)
+build_happy_new_year(OUT)

@@ -2,24 +2,32 @@ import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
+private enum LibraryResult {
+    case lesson(Passage)
+    case sheets([ScoreFile],ScoreBatch)
+}
+
 struct MobileLibrary:View {
     @ObservedObject var s:Studio
     @Environment(\.dismiss) var dismiss
     @State private var query=""
     @State private var genre=""
+    @State private var trinhTitle=""
     @State private var level=0
     @State private var page=0
     @State private var importing=false
     @State private var files=[ScoreFile]()
     @State private var errorText=""
+    @State private var loading:Task<Void,Never>?
     @AppStorage("mobile.fits61") private var only61=false
     var matching:[StudySong] {
-        StudySong.all.filter{($0.genre.rawValue==genre || genre.isEmpty) && (level==0 || $0.level==level)
+        StudySong.all.filter{$0.inGenre(genre,song:trinhTitle) && (level==0 || $0.level==level)
             && (!only61 || $0.fits61) && $0.matches(query)}
     }
     var body:some View {
         NavigationStack {
             VStack(spacing:8){
+                ResumeLessonButton(s:s).padding(.horizontal)
                 Picker("Nội dung",selection:$page) {
                     Text("Bản nhạc").tag(0)
                     Text("Luyện ngón").tag(1)
@@ -55,22 +63,54 @@ struct MobileLibrary:View {
                 ToolbarItem(placement:.cancellationAction){Button("Đóng"){dismiss()}}
                 ToolbarItem(placement:.primaryAction){Button("Mở MIDI"){page=0;importing=true}}
             }
-            .task {files=(try? ScoreLibrary().all()) ?? []}
+            .task {
+                let initial=await Task.detached { (try? ScoreLibrary().all()) ?? [] }.value
+                if !Task.isCancelled && loading==nil && files.isEmpty { files=initial }
+            }
             .fileImporter(isPresented:$importing,allowedContentTypes:page==2 ? [.pdf,.png,.jpeg,.heic]:[.midi],allowsMultipleSelection:page==2){ result in
                 do {
                     let urls=try result.get()
-                    let granted=urls.filter{$0.startAccessingSecurityScopedResource()}
-                    defer {for u in granted{u.stopAccessingSecurityScopedResource()}}
-                    if page==2 {
-                        let batch=ScoreLibrary().add(urls)
-                        files=try ScoreLibrary().all()
-                        if !batch.problems.isEmpty || batch.duplicates>0 {errorText=batch.summary}
-                    } else if let url=urls.first {s.begin(try Piece.load(url))}
+                    guard let first=urls.first else { return }
+                    let sheets=page==2
+                    load {
+                        let granted=urls.filter{$0.startAccessingSecurityScopedResource()}
+                        defer { for u in granted { u.stopAccessingSecurityScopedResource() } }
+                        if sheets {
+                            let library=ScoreLibrary()
+                            let batch=library.add(urls)
+                            return .sheets(try library.all(),batch)
+                        }
+                        return .lesson(Passage(try Piece.load(first).restored()))
+                    }
                 } catch {errorText=error.localizedDescription}
             }
             .alert("Thư viện",isPresented:Binding(get:{!errorText.isEmpty},set:{if !$0{errorText=""}})){
                 Button("Đóng",role:.cancel){}
             }message:{Text(errorText)}
+        }
+        .disabled(loading != nil)
+        .overlay {
+            if loading != nil {
+                ProgressView("Đang đọc bản nhạc…").padding(22)
+                    .background(.regularMaterial,in:RoundedRectangle(cornerRadius:18))
+            }
+        }
+        .onDisappear { loading?.cancel() }
+    }
+    private func load(_ work:@escaping @Sendable () throws -> LibraryResult) {
+        guard loading==nil else { return }
+        loading=Task { @MainActor in
+            defer { loading=nil }
+            do {
+                let result=try await Task.detached(priority:.userInitiated,operation:work).value
+                guard !Task.isCancelled else { return }
+                switch result {
+                case .lesson(let lesson): s.begin(prepared:lesson)
+                case .sheets(let updated,let batch):
+                    files=updated
+                    if !batch.problems.isEmpty || batch.duplicates>0 { errorText=batch.summary }
+                }
+            } catch { if !Task.isCancelled { errorText=error.localizedDescription } }
         }
     }
     private var songs:some View {
@@ -99,9 +139,15 @@ struct MobileLibrary:View {
                 Button {only61.toggle()} label:{Label("61 phím",systemImage:only61 ? "checkmark.circle.fill":"circle")}
                     .foregroundStyle(only61 ? mint:dim)
             }.padding(.horizontal).font(.subheadline).lineLimit(1).minimumScaleFactor(0.75).frame(minHeight:36)
+            if genre==SongGenre.trinh.rawValue {
+                Picker("Ca khúc",selection:$trinhTitle) {
+                    Text("Cả 5 ca khúc").tag("")
+                    ForEach(StudySong.trinhTitles,id:\.self){Text($0).tag($0)}
+                }.pickerStyle(.menu).frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal)
+            }
             if filtered.isEmpty {
                 ContentUnavailableView { Label("Không có bài phù hợp",systemImage:"music.note") } actions:{
-                    Button("Xóa bộ lọc"){query="";genre="";level=0;only61=false}
+                    Button("Xóa bộ lọc"){query="";genre=""; trinhTitle=""; level=0;only61=false}
                 }
             } else {
                 List {
@@ -111,7 +157,7 @@ struct MobileLibrary:View {
                             Section {
                                 ForEach(items) { item in
                                     Button {
-                                        do {s.begin(try item.load())} catch {errorText=error.localizedDescription}
+                                        load { .lesson(Passage(try item.load().restored())) }
                                     } label:{
                                         HStack {
                                             VStack(alignment:.leading,spacing:5){
@@ -120,6 +166,9 @@ struct MobileLibrary:View {
                                                 Text(item.edition+(item.fits61 ? "":"  ·  Ngoài 61 phím")).font(.caption).foregroundStyle(item.fits61 ? mint:peach)
                                             }
                                             Spacer()
+                                            if let bar=s.savedBars[item.id] {
+                                                Label("Ô \(bar)",systemImage:"bookmark.fill").font(.caption).foregroundStyle(mint)
+                                            }
                                             Image(systemName:"chevron.right").font(.caption)
                                         }.contentShape(Rectangle())
                                     }
@@ -127,7 +176,7 @@ struct MobileLibrary:View {
                             } header:{Text("\(i) · \(StudySong.levels[i-1])    ·    \(items.count) bài").foregroundStyle(mint)}
                         }
                     }
-                }.scrollDismissesKeyboard(.interactively).id("\(genre)-\(level)-\(only61)-\(query)")
+                }.scrollDismissesKeyboard(.interactively).id("\(genre)-\(trinhTitle)-\(level)-\(only61)-\(query)")
             }
         }
     }
@@ -201,7 +250,29 @@ struct PianoSettings:View {
                         Text("Nhẹ").tag(0)
                         Text("Cân bằng").tag(1)
                         Text("Nặng").tag(2)
-                    }.pickerStyle(.segmented)
+                    }.pickerStyle(.segmented).disabled(s.calibration != nil)
+                }
+                Section("Hiệu chỉnh lực phím") {
+                    if let hits=s.calibration {
+                        let level=["nhẹ","vừa","mạnh"][min(2,hits.count/5)]
+                        Text("Đánh \(level) thêm \(5-hits.count%5) lần").bold().foregroundStyle(mint)
+                        ProgressView(value:Double(hits.count),total:15)
+                        Text("\(hits.count)/15   ·   Lực gần nhất \(hits.last ?? 0)").monospacedDigit()
+                        Button("Hủy đo"){s.calibration=nil}
+                    } else {
+                        Text("Đánh cùng một phím trên đàn MIDI, mỗi mức 5 lần theo hướng dẫn. Mây tự lưu theo từng cổng đàn.")
+                            .font(.footnote).foregroundStyle(dim)
+                        if let profile=s.profile {
+                            Text("Nhẹ \(profile.soft)   ·   Vừa \(profile.middle)   ·   Mạnh \(profile.strong)").monospacedDigit()
+                            Button("Đặt lại lực phím"){s.resetTouch()}
+                        }
+                        if !s.calibrationHint.isEmpty {Text(s.calibrationHint).font(.footnote)}
+                        Button(s.profile==nil ? "Đo 15 lần nhấn":"Đo lại") {
+                            s.stop()
+                            s.calibrationHint=""
+                            s.calibration=[]
+                        }.disabled(s.device==nil || s.recording || s.playing)
+                    }
                 }
                 Section("Salamander Grand"){
                     Toggle("Phát tiếng đàn",isOn:Binding(get:{!s.muted},set:{s.muted = !$0}))
