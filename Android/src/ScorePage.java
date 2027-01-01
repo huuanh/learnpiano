@@ -13,7 +13,10 @@ import static local.xiu.maypiano.MainActivity.*;
 final class ScorePage extends Dialog {
     final MainActivity app;
     final ListView list;
-    final TextView play,zoom;
+    final ImageButton play;
+    final TextView zoom,stop;
+    final TempoField tempo;
+    final SeekBar seek;
     final float density;
     List<Score.Line> lines=Collections.emptyList();
     float scale=1;
@@ -22,15 +25,41 @@ final class ScorePage extends Dialog {
         super(a,android.R.style.Theme_Material_Light_NoActionBar);
         app=a;density=a.getResources().getDisplayMetrics().density;
         LinearLayout root=new LinearLayout(a);root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Staff.PAPER);
+        root.setBackgroundColor(Staff.PAPER);root.setFocusableInTouchMode(true);
         LinearLayout bar=a.row();
         a.add(bar,a.text(a.lesson.title,INK,16),1.7f);
-        play=a.button(bar,"Nghe",INK,1,a::play);
         zoom=a.button(bar,"Phóng to",INK,1.15f,()->{
             scale=scale==1?1.4f:1;reflow();
         });
         a.button(bar,"Xong",0xff007b73,.85f,this::dismiss);
         root.addView(bar,-1,a.dp(50));
+        LinearLayout transport=a.row();
+        play=a.previewButton(INK);
+        transport.addView(play,a.dp(44),-1);
+        seek=new SeekBar(getContext());
+        seek.setContentDescription("Vị trí nghe thử");
+        seek.setMax(a.steps.size()-1);
+        seek.setEnabled(a.steps.size()>1);
+        seek.setProgress(a.visibleStep());
+        a.add(transport,seek,1);
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onStartTrackingTouch(SeekBar bar){a.beginScrub();}
+            public void onProgressChanged(SeekBar bar,int value,boolean fromUser){
+                if(!fromUser)return;
+                if(a.scrubbing())a.moveScrub(value);
+                else a.jump(value); // Keyboard and accessibility actions.
+            }
+            public void onStopTrackingTouch(SeekBar bar){a.finishScrub(true);}
+        });
+        seek.setOnTouchListener((v,event)->{
+            if(event.getActionMasked()==MotionEvent.ACTION_CANCEL)a.finishScrub(false);
+            return false;
+        });
+        tempo=new TempoField(a,INK);transport.addView(tempo,-2,-1);
+        stop=a.button(transport,"■ Dừng",INK,1,a::stopPreview);
+        stop.setContentDescription("Dừng nghe thử");
+        stop.setLayoutParams(new LinearLayout.LayoutParams(a.dp(60),-1));
+        root.addView(transport,-1,a.dp(44));
         if(a.score.estimated)root.addView(a.text("Nhịp và trường độ ước lượng",INK,13),-1,a.dp(24));
         list=new ListView(a);
         list.setDivider(null);list.setPadding(a.dp(12),0,a.dp(12),0);
@@ -47,8 +76,11 @@ final class ScorePage extends Dialog {
         }
         setOnDismissListener(d->{
             a.page=null;
-            if(!a.isDestroyed() && a.preview>=0){a.reset();a.update();}
+            if(!a.isDestroyed())a.finishScrub(false);
         });
+    }
+    @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        return app.previewSpace(event,getCurrentFocus()) || super.dispatchKeyEvent(event);
     }
     float available(){return (list.getWidth()-2*app.dp(12))/density;}
     void reflow() {
@@ -58,7 +90,8 @@ final class ScorePage extends Dialog {
         focus=-1;adapter.notifyDataSetChanged();follow();
     }
     void follow() {
-        play.setText(app.preview<0?"▶ Nghe":"■ Dừng");
+        app.updatePreviewButton(play);tempo.refresh();stop.setEnabled(app.player!=null);
+        if(seek.getProgress()!=app.visibleStep())seek.setProgress(app.visibleStep());
         int measure=app.stage.beat().bar-1;
         for(int i=0;i<lines.size();i++)if(lines.get(i).contains(measure)) {
             if(i!=focus || app.preview>=0) {
@@ -103,7 +136,7 @@ final class ScorePage extends Dialog {
             super(app);
             setOnClickListener(v->{
                 int index=staff.hit(tap);
-                if(index>=0 && app.preview<0)app.jump(index);
+                if(index>=0)app.jump(index);
             });
         }
         @Override public boolean onTouchEvent(MotionEvent event) {

@@ -59,6 +59,17 @@ enum StudyError: LocalizedError {
 struct Piece:Codable {
     let title:String
     let tip:String
+    // Older saved lessons contain written quarters and performed seconds but no tempo field.
+    var openingBPM:Double {
+        guard let written else { return 120 }
+        if let bpm = written.openingBPM, bpm.isFinite && bpm > 0 { return bpm }
+        guard let first = notes.first, let origin = written.positions.first else { return 120 }
+        for (note, position) in zip(notes, written.positions) where note.start > first.start && position.lowerBound > origin.lowerBound {
+            return 60 * (position.lowerBound - origin.lowerBound) / (note.start - first.start)
+        }
+        let seconds = first.end - first.start
+        return seconds > 0 && !origin.isEmpty ? 60 * (origin.upperBound - origin.lowerBound) / seconds : 120
+    }
     var notes:[Strike]
     var pedals:[Event] = []
     var flexible = false
@@ -221,6 +232,7 @@ private func octaveExercise() -> Piece {
         add(.right,81,5,start+56,4)
     }
     var written=WrittenTime.regular(positions)
+    written.openingBPM=180
     written.tieAfterTicks=ties
     return Piece(title:"Luyện ngón 8 quãng",
                  tip:"Tập ở 50% (90 BPM). Giữ Sol♯ đủ 3 phách ở ô 14 và 29. Tốc độ gốc 180 BPM.",
@@ -241,7 +253,9 @@ let lessons:[Piece] = {
             let start=(n.start/beat).rounded()
             return start..<(start+1)
         }
-        return Piece(title:title,tip:tip,notes:notes,flexible:flex,written:.regular(positions))
+        var written = WrittenTime.regular(positions)
+        written.openingBPM = 60 / beat
+        return Piece(title:title,tip:tip,notes:notes,flexible:flex,written:written)
     }
     func line(_ title:String,_ tip:String,_ keys:[Int],_ fingers:[Int],_ beat:Double)->Piece {
         exercise(title,tip,keys.map{[$0]},fingers.map{[$0]},beat)

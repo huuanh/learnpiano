@@ -40,5 +40,6 @@ for midi in "$app/Resources/Songbook"/trinh-*.mid; do
     fi
 done
 cp Songbook/*.mid Songbook/Trinh.tsv Songbook/HappyNewYear.tsv Songbook/README.md "$app/Resources/Songbook/"
+ditto PianoThayMinh "$app/Resources/PianoThayMinh"
 codesign -s - --force "$bundle"
 codesign --verify --strict --all-architectures "$bundle"

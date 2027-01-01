@@ -11,7 +11,7 @@ out="$PWD/.cache/android"
 mkdir -p "$out/assets" dist
 if [[ ${1:-} != --reuse-assets ]]; then bash Android/export.sh; fi
 [[ -s "$out/assets/grand.pcm" && -s "$out/assets/catalog.tsv" ]]
-if ! awk -F '\t' 'NF != 8 {exit 1}' "$out/assets/catalog.tsv"; then
+if ! awk -F '\t' 'NF != 9 || $9 <= 0 {bad=1} $5 == "Piano thầy Minh" {books++} END {exit bad || books != 69}' "$out/assets/catalog.tsv"; then
     echo "Outdated lesson data. Run bash Android/build.sh without --reuse-assets." >&2
     exit 1
 fi

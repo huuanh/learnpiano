@@ -254,6 +254,41 @@ struct PianoRoom:View {
         report("start "+studio.audioError)
         guard studio.audioError.isEmpty else {return}
         guard lessons.count==8 else {throw StudyError.empty}
+        // Keep the clock fixed inside a held note while the full-screen cover opens and closes.
+        let heldNotes=(0..<6).map { i in
+            Strike(key:60+i,velocity:80,start:Double(i),end:Double(i)+0.9,hand:.right,id:i)
+        }
+        studio.begin(Piece(title:"Preview navigation",tip:"",notes:heldNotes))
+        studio.fixedTime=100
+        studio.seekPreview(2)
+        studio.togglePreview()
+        studio.fixedTime=100.45
+        let anchor=studio.started
+        for visible in [true,false] {
+            studio.showScorePage=visible
+            try await Task.sleep(for:.milliseconds(650))
+            guard studio.playing,studio.started==anchor,studio.step==2,studio.active==[62] else {
+                throw NSError(domain:"Preview interrupted while switching screens",code:1)
+            }
+        }
+        studio.togglePreview()
+        studio.fixedTime=110
+        for visible in [true,false] {
+            studio.showScorePage=visible
+            try await Task.sleep(for:.milliseconds(650))
+            guard studio.previewPaused,studio.step==2,studio.active.isEmpty else {
+                throw NSError(domain:"Paused preview lost its position",code:2)
+            }
+        }
+        studio.togglePreview()
+        studio.fixedTime=110.6
+        try await Task.sleep(for:.milliseconds(80))
+        guard studio.step==3,studio.active==[63] else {
+            throw NSError(domain:"Preview resumed at the wrong time",code:3)
+        }
+        studio.stop()
+        studio.fixedTime=nil
+        report("PASS preview across both screens, playing and paused")
         var octaves=Passage(lessons[7])
         guard octaves.full.count==108,octaves.notation.bars.count==30 else {throw StudyError.empty}
         octaves.filter(1)
@@ -280,6 +315,22 @@ struct PianoRoom:View {
                 return total+piece.notes.count
             }
         }.value
+        let workbookBars=try await Task.detached {
+            let folder=Bundle.main.bundleURL.appending(path:"PianoThayMinh")
+            let catalog=try WorkbookExercise.catalog(in:folder)
+            let playable=catalog.filter { $0.referenceOnly != true }
+            guard playable.count==69,catalog.count==71,Set(catalog.map(\.id)).count==catalog.count,
+                  catalog.allSatisfy({FileManager.default.fileExists(atPath:folder.appending(path:$0.id+".pdf").path)})
+            else { throw StudyError.empty }
+            return try playable.reduce(0) { total,exercise in
+                let lesson=Passage(try exercise.piece(in:folder))
+                guard lesson.piece.catalogID==exercise.id,!lesson.beats.isEmpty,lesson.clip().duration>0 else {
+                    throw StudyError.empty
+                }
+                return total+lesson.fullNotation.bars.count
+            }
+        }.value
+        guard workbookBars==1909 else {throw StudyError.empty}
         let march=try StudySong.all.first{$0.id=="trinh-noi-vong-tay-lon-piano-5"}!.load()
         var chorus=Passage(march)
         chorus.selectSection(march.sections[1])
@@ -370,7 +421,7 @@ struct PianoRoom:View {
         let movie=MovieExport(plan,background:try MovieCanvas.sky(plan))
         report("Songs \(notes) OK, MIDI OK, exporting…")
         try await movie.run(to:folder.appending(path:"check.mp4")){_ in}
-        report("PASS \(lessons.count) drills, \(StudySong.all.count) songs, \(notes) notes, calibration, two hands, solo staff selection, solo section timing, restore, trouble, speed, duet, legato, modal isolation, pitch, rhythm, autosave, MIDI, MP4. Audio \(studio.audio.rate) Hz / \(studio.audio.frames)")
+        report("PASS \(lessons.count) drills, \(StudySong.all.count) songs, \(notes) notes, 69 workbook exercises (\(workbookBars) bars), 2 reference sheets, preview navigation, calibration, two hands, solo staff selection, solo section timing, restore, trouble, speed, duet, legato, modal isolation, pitch, rhythm, autosave, MIDI, MP4. Audio \(studio.audio.rate) Hz / \(studio.audio.frames)")
     } catch { report("FAILED "+String(describing:error)) }
 }
 #endif

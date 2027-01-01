@@ -44,6 +44,54 @@ private func checkReturns(_ song:StudySong, _ solo:Passage) {
 func checkSongbook() throws {
     let bundled=CommandLine.arguments.contains("--bundled")
     let folder=URL(fileURLWithPath:bundled ? "May Piano.app/Contents/Resources/Songbook":"Songbook")
+    let workbook = folder.deletingLastPathComponent().appending(path: "PianoThayMinh")
+    let exercises = try WorkbookExercise.catalog(in: workbook)
+    precondition(Set(exercises.map(\.id)).count == exercises.count)
+    precondition(exercises.map(\.bookPage) == exercises.map(\.bookPage).sorted())
+    let player = Studio()
+    var played = 0
+    var workbookBars = 0
+    for exercise in exercises {
+        precondition(FileManager.default.fileExists(atPath: workbook.appending(path: exercise.id + ".pdf").path))
+        guard exercise.referenceOnly != true else { continue }
+        let piece = try exercise.piece(in: workbook)
+        guard let written = piece.written else { preconditionFailure(exercise.id) }
+        workbookBars += written.measures.count
+        switch exercise.id {
+        case "minh-018":
+            precondition(written.measures.count == 34)
+            for (index, melody) in [(17, 81), (25, 93), (33, 81)] {
+                let start = written.measures[index].start
+                let wholeNotes = zip(piece.notes, written.positions).filter { _, position in
+                    position.lowerBound == start && position.upperBound == start + 4
+                }
+                precondition(Set(wholeNotes.map { $0.0.key }) == [45, melody])
+            }
+        case "minh-035":
+            precondition(written.measures[15...19].allSatisfy { $0.meter == Meter(4, 4) && $0.length == 4 })
+            precondition(written.measures[20].meter == Meter(2, 4))
+        case "minh-071":
+            precondition(written.measures.count == 22)
+            let end = written.measures[21].start + 4
+            let chord = zip(piece.notes, written.positions).filter { _, position in
+                abs(position.lowerBound - (end - 6)) < 0.0001 && abs(position.upperBound - end) < 0.0001
+            }
+            precondition(Set(chord.map { $0.0.key }) == [42, 57, 61, 66])
+            precondition(written.positions.allSatisfy { $0.lowerBound < end - 4 })
+        default: break
+        }
+        player.begin(piece)
+        precondition(player.practice && !player.passage.notation.bars.isEmpty, exercise.id)
+        for beat in player.passage.beats {
+            for key in beat.keys { player.press(key, 80) }
+            precondition(player.matched, exercise.id)
+            for key in beat.keys { player.press(key, 0) }
+        }
+        precondition(player.current == nil && player.laps == 1, exercise.id)
+        played += 1
+    }
+    precondition(played == 69 && exercises.count == 71 && workbookBars == 1909)
+    print("PASS • Piano thầy Minh • \(played) playable exercises, \(workbookBars) measures, 2 exam sheets")
     let songs=StudySong.catalog(in:folder)
     let ids=Set(songs.map(\.id))
     let files=try FileManager.default.contentsOfDirectory(atPath:folder.path)
@@ -113,6 +161,7 @@ func checkSongbook() throws {
             precondition(piece.notes.allSatisfy{$0.hand==$0.printedHand},song.id)
             precondition(piece.notes.count==[249,307,373,373,649][song.level-1],song.id)
             precondition(right.count==190 && right.prefix(3).compactMap(\.finger)==[4,5,4],song.id)
+            precondition(abs(piece.openingBPM - Double(48+8*song.level)) < 0.001, song.id)
             let seconds=59.0*4*60/Double(48+8*song.level)
             precondition(abs(piece.notes.map(\.end).max()!-seconds)<0.004,song.id)
             var solo=Passage(piece)

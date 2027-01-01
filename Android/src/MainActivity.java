@@ -16,7 +16,13 @@ public final class MainActivity extends Activity {
     final PracticeCore core=new PracticeCore();
     final Set<Integer> backing=new HashSet<>();
     final Handler ui=new Handler(Looper.getMainLooper()), music=new Handler(Looper.getMainLooper());
-    final Handler releases=new Handler(Looper.getMainLooper());
+    PreviewPlayer player;
+    TempoField tempoField;
+    ImageButton playButton;
+    TextView stopButton;
+    int previewBpm;
+    private int scrubStep=-1;
+    private boolean resumeAfterScrub;
     final List<Lesson> catalog=new ArrayList<>();
     final List<Integer> steps=new ArrayList<>();
     final Set<Integer> held=new HashSet<>(),attempt=new HashSet<>();
@@ -35,11 +41,11 @@ public final class MainActivity extends Activity {
         update();
     }
     void showPage() {
-        if(page!=null || !stage.fingers.isEmpty())return;
+        if(page!=null || scrubbing() || !stage.fingers.isEmpty())return;
         page=new ScorePage(this);
         page.show();
     }
-    TextView status,handButton,playButton,modeButton;
+    TextView status,handButton,octaveUp,modeButton;
     MidiInput midi;
     String deviceName="Cảm ứng";
     Lesson lesson;
@@ -67,7 +73,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         prefs=getSharedPreferences("practice",MODE_PRIVATE);
         for(String row:lines(getAssets(),"catalog.tsv")) catalog.add(new Lesson(row));
-        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
+        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);root.setFocusableInTouchMode(true);
         toolbar=new LinearLayout(this);
         root.addView(toolbar,-1,dp(48));
         LinearLayout top=row();
@@ -78,12 +84,24 @@ public final class MainActivity extends Activity {
         pageButton=button(top,"Toàn bản",MINT,1,this::showPage);
         button(top,"Thư viện  ›",MINT,1.05f,this::library);
         add(toolbar,top,1);
+        FrameLayout lessonArea=new FrameLayout(this);
+        root.addView(lessonArea,new LinearLayout.LayoutParams(-1,0,1));
         stage=new PianoView(this);
-        root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
+        lessonArea.addView(stage,-1,-1);
+        playButton=previewButton(MINT);
+        lessonArea.addView(playButton,new FrameLayout.LayoutParams(dp(PianoView.PLAY_SIZE),dp(PianoView.PLAY_SIZE),Gravity.TOP | Gravity.LEFT));
+        tempoField=new TempoField(this,MINT);
+        lessonArea.addView(tempoField,new FrameLayout.LayoutParams(-2,dp(40),Gravity.TOP | Gravity.LEFT));
+        tempoField.addOnLayoutChangeListener((v,l,t,r,b,oldL,oldT,oldR,oldB)->{
+            stage.positionTransport();
+            stage.invalidate();
+        });
         controls=row();
         modeButton=button(controls,"Tự do",Color.WHITE,.88f,this::toggle);
         handButton=button(controls,"Hai tay",MINT,1,this::hands);
-        playButton=button(controls,"▶ Nghe",MINT,1.02f,this::play);
+        octaveUp=button(controls,"+ Quãng",MINT,1.02f,()->stage.shift(7));
+        stopButton=button(controls,"■",MINT,.52f,this::stopPreview);
+        stopButton.setContentDescription("Dừng nghe thử");
         button(controls,"Trợ tập",PEACH,1,this::options);
         arrangeControls();
         setContentView(root);
@@ -101,7 +119,7 @@ public final class MainActivity extends Activity {
     void arrangeControls() {
         // Keep the original touch height. On wide displays the transport
         // fits alongside the library controls, leaving the bottom for keys.
-        boolean single=PianoWindow.landscape(this) && getResources().getConfiguration().screenWidthDp>=540;
+        boolean single=PianoWindow.landscape(this) && getResources().getConfiguration().screenWidthDp>=880;
         ViewGroup parent=single?toolbar:root;
         if(controls.getParent()==parent)return;
         if(controls.getParent()!=null)((ViewGroup)controls.getParent()).removeView(controls);
@@ -153,7 +171,7 @@ public final class MainActivity extends Activity {
         String k=lesson.id+"/";
         prefs.edit().putString("last",lesson.id).putBoolean("practice",practice)
                 .putInt(k+"step",step).putInt(k+"bar",current().bar).putInt(k+"hand",hand)
-                .putInt(k+"speed",speed).putInt(k+"level",level).putBoolean(k+"loop",loop).apply();
+                .putInt(k+"previewBpm",previewBpm).putInt(k+"speed",speed).putInt(k+"level",level).putBoolean(k+"loop",loop).apply();
     }
     void load(Lesson l) {
         if(lesson!=null) {reset();save();}
@@ -161,6 +179,9 @@ public final class MainActivity extends Activity {
         score=new Score(getAssets(),l.id,beats);
         String k=l.id+"/";
         hand=prefs.getInt(k+"hand",0);speed=prefs.getInt(k+"speed",100);
+        previewBpm=prefs.getInt(k+"previewBpm",0);
+        if(previewBpm<20 || previewBpm>300)previewBpm=0;
+        tempoField.clearFocus();
         level=prefs.getInt(k+"level",75);loop=prefs.getBoolean(k+"loop",false);
         rebuild();step=Math.max(0,Math.min(steps.size()-1,prefs.getInt(k+"step",0)));update();
     }
@@ -180,20 +201,67 @@ public final class MainActivity extends Activity {
         if(page!=null)page.follow();
         modeButton.setText(practice?"Tự do":"Vào tập");
         handButton.setText(practice?hands[hand]:"− Quãng");
-        playButton.setText(!practice?"+ Quãng":preview>=0?"■ Dừng":"▶ Nghe");
+        octaveUp.setVisibility(practice?View.GONE:View.VISIBLE);
+        playButton.setVisibility(practice?View.VISIBLE:View.GONE);
+        updatePreviewButton(playButton);
+        tempoField.setVisibility(practice?View.VISIBLE:View.GONE);
+        tempoField.refresh();
+        stopButton.setVisibility(player!=null?View.VISIBLE:View.GONE);
         stage.follow();stage.invalidate();
     }
     void reset() {
-        music.removeCallbacksAndMessages(null);releases.removeCallbacksAndMessages(null);preview=-1;
+        clearScrub();
+        music.removeCallbacksAndMessages(null);player=null;preview=-1;
         PracticeCore.reset(core.handle,false);backing.clear();
         matched=false;held.clear();attempt.clear();sounding.clear();stage.fingers.clear();
         if(ready) PianoAudio.note(-2,0);
         stage.invalidate();
     }
     void toggle() {reset();practice=!practice;update();save();}
-    void jump(int i) {reset();PracticeCore.reset(core.handle,true);step=Math.max(0,Math.min(i,steps.size()-1));update();save();}
+    boolean scrubbing() {return scrubStep>=0;}
+    int visibleStep() {return scrubbing()?scrubStep:preview>=0?preview:step;}
+    void beginScrub() {
+        resumeAfterScrub=player!=null && player.playing;
+        if(resumeAfterScrub){
+            music.removeCallbacks(previewTick);
+            player.pause(SystemClock.uptimeMillis());
+            preview=player.step;
+        }
+        scrubStep=preview>=0?preview:step;
+    }
+    void moveScrub(int target) {
+        if(!scrubbing() || target==scrubStep)return;
+        scrubStep=target;
+        stage.follow();stage.invalidate();
+        if(page!=null)page.follow();
+    }
+    private void clearScrub() {
+        stage.scrubPointer=-1;
+        scrubStep=-1;resumeAfterScrub=false;
+    }
+    void finishScrub(boolean commit) {
+        if(!scrubbing())return;
+        int target=scrubStep;
+        boolean resume=resumeAfterScrub;
+        clearScrub();
+        if(commit)jump(target);
+        if(resume && player!=null)play();
+        else if(!commit)update();
+    }
+    void jump(int i) {
+        int target=Math.max(0,Math.min(i,steps.size()-1));
+        if(player!=null) {
+            music.removeCallbacks(previewTick);
+            player.seek(target,SystemClock.uptimeMillis());
+            preview=target;
+            if(player.playing)previewTick.run();
+        } else {
+            reset();PracticeCore.reset(core.handle,true);step=target;save();
+        }
+        update();
+    }
     void key(int key,int v,long time) {
-        if(rate==0 || preview>=0) return;
+        if(rate==0 || preview>=0 || (scrubbing() && v>0)) return;
         if(v==0) {
             if(!held.remove(key))return;
             attempt.remove(key);
@@ -234,15 +302,6 @@ public final class MainActivity extends Activity {
         for(int key:backing)if(!held.contains(key))PianoAudio.note(key,0);
         backing.clear();
     }
-    void sound(Note n,int velocity,long duration) {
-        if(held.contains(n.key) || velocity<1) return;
-        PianoAudio.note(n.key,velocity);sounding.put(n.key,n);stage.invalidate();
-        releases.postDelayed(()->{
-            if(sounding.get(n.key)==n) {
-                sounding.remove(n.key);if(!held.contains(n.key)) PianoAudio.note(n.key,0);stage.invalidate();
-            }
-        },Math.max(20,duration));
-    }
     // Use the same clock for all scheduler ticks. Device timestamps only
     // measure tempo and rhythm, so callback jitter does not change the score.
     final Runnable backingTick=new Runnable() {
@@ -265,29 +324,83 @@ public final class MainActivity extends Activity {
             SystemClock.uptimeMillis()/1000.,loop && step==0,steps.get(steps.size()-1));
         backingTick.run();
     }
+    int displayBpm() {return previewBpm>0 ? previewBpm : (int)Math.round(lesson.openingBpm*speed/100);}
+    double previewRate() {return previewBpm>0 ? previewBpm/lesson.openingBpm : speed/100.;}
+    void setPreviewBpm(int bpm) {
+        if(bpm<20 || bpm>300)return;
+        previewBpm=bpm;
+        if(player!=null) {
+            player.setRate(previewRate(),SystemClock.uptimeMillis());
+            music.removeCallbacks(previewTick);
+            if(player.playing)previewTick.run();
+        }
+        save();update();
+    }
+    ImageButton previewButton(int tint) {
+        ImageButton button=new ImageButton(this);
+        button.setBackgroundResource(android.R.drawable.list_selector_background);
+        button.setColorFilter(tint);
+        button.setPadding(0,0,0,0);
+        button.setScaleType(ImageView.ScaleType.CENTER);
+        button.setOnClickListener(v->play());
+        updatePreviewButton(button);
+        return button;
+    }
+    void updatePreviewButton(ImageButton button) {
+        boolean playing=player!=null && (player.playing || resumeAfterScrub);
+        String action=playing?"Tạm dừng nghe thử":player==null?"Phát nghe thử":"Phát tiếp";
+        if(TextUtils.equals(action,button.getContentDescription()))return;
+        button.setImageResource(playing?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play);
+        button.setContentDescription(action);
+    }
+    void stopPreview() {reset();update();}
+    private void previewNote(Note note,int velocity) {
+        PianoAudio.note(note.key,velocity);
+        if(velocity>0)sounding.put(note.key,note);
+        else sounding.remove(note.key);
+    }
+    final Runnable previewTick=new Runnable() {
+        public void run() {
+            if(player==null || !player.playing)return;
+            long now=SystemClock.uptimeMillis();
+            long delay=player.tick(now);
+            if(delay<0) {
+                if(!loop) {stopPreview();return;}
+                player.seek(0,now);player.resume(now);
+                delay=1;
+            }
+            if(preview!=player.step) {preview=player.step;update();}
+            else stage.invalidate();
+            music.postDelayed(this,delay);
+        }
+    };
     void play() {
         if(!practice) {stage.shift(7);return;}
-        boolean was=preview>=0;reset();
-        if(!was) {
-            int first=steps.get(step),base=beats.get(first).time;
-            preview=step;
-            long finish=0;
-            int index=step;
-            for(int i=first;i<beats.size();i++) {
-                Beat b=beats.get(i);
-                if(index<steps.size() && steps.get(index)==i) {
-                    final int j=index++;
-                    music.postDelayed(()->{preview=j;update();},(b.time-base)*100L/speed);
-                }
-                for(Note n:b.notes) {
-                    int velocity=selected(n)?n.velocity:n.velocity*level/100;
-                    music.postDelayed(()->sound(n,velocity,(n.end-n.start)*100L/speed),(n.start-base)*100L/speed);
-                    finish=Math.max(finish,(n.end-base)*100L/speed);
-                }
-            }
-            music.postDelayed(()->{reset();update();},finish+100);
+        if(rate==0 || scrubbing())return;
+        long now=SystemClock.uptimeMillis();
+        if(player==null) {
+            reset();
+            player=new PreviewPlayer(beats,steps,hand,level,this::previewNote);
+            player.setRate(previewRate(),now);
+            player.seek(step,now);
+        }
+        music.removeCallbacks(previewTick);
+        if(player.playing) {
+            player.pause(now);
+            preview=player.step;
+        } else {
+            player.resume(now);previewTick.run();
         }
         update();
+    }
+    boolean previewSpace(KeyEvent event,View focus) {
+        if(!practice || event.getKeyCode()!=KeyEvent.KEYCODE_SPACE || !event.hasNoModifiers() ||
+                focus instanceof EditText) return false;
+        if(event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0)play();
+        return true;
+    }
+    @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        return previewSpace(event,getCurrentFocus()) || super.dispatchKeyEvent(event);
     }
     void hands() {
         if(!practice){stage.shift(-7);return;}
@@ -330,8 +443,9 @@ public final class MainActivity extends Activity {
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(14),0,dp(14),0);
         EditText query=new EditText(this);query.setHint("Tìm bài hoặc tác giả");query.setSingleLine();panel.addView(query);
         Spinner filter=new Spinner(this);
-        String[] categories={"Tất cả · 91 bản + 8 bài luyện","Luyện ngón","Nhạc Việt","Nhạc Trịnh","Quốc tế","Phim & piano","Cổ điển"};
+        String[] categories={"Tất cả · "+catalog.size()+" bài","Piano thầy Minh","Luyện ngón","Nhạc Việt","Nhạc Trịnh","Quốc tế","Phim & piano","Cổ điển"};
         filter.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,categories));
+        if("Piano thầy Minh".equals(lesson.genre))filter.setSelection(1);
         panel.addView(filter,-1,dp(44));
         ListView list=new ListView(this);panel.addView(list,new LinearLayout.LayoutParams(-1,0,1));
         List<Lesson> visible=new ArrayList<>();
@@ -340,7 +454,7 @@ public final class MainActivity extends Activity {
             String q=plain(query.getText().toString());
             visible.clear();List<String> rows=new ArrayList<>();
             for(Lesson l:catalog) {
-                if(pos>0 && !l.genre.equals(categories[pos]) && !(pos==2 && l.genre.equals("Nhạc Trịnh"))) continue;
+                if(pos>0 && !l.genre.equals(categories[pos]) && !("Nhạc Việt".equals(categories[pos]) && l.genre.equals("Nhạc Trịnh"))) continue;
                 if(!l.search.contains(q))continue;
                 visible.add(l);int bar=prefs.getInt(l.id+"/bar",0);
                 rows.add(l.title+"\n"+(l.level==0?l.edition:"Cấp "+l.level)+" · "+l.artist+(bar>0?" · Ô "+bar:""));

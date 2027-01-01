@@ -266,7 +266,7 @@ final class Studio: ObservableObject {
             let point=PracticePoint(revision:revision,selection:p.selection,
                 sourceStep:p.beats[index].sourceStep,hand:p.hand,percent:speedPercent,
                 loop:p.loop,faster:faster,duet:duet,active:practice,trouble:trouble,
-                backingLevel:backingLevel,bar:p.notation.stepBar[index]+1,catalogID:p.piece.catalogID)
+                backingLevel:backingLevel,bar:p.notation.stepBar[index]+1,catalogID:p.piece.catalogID,previewBPM:selectedPreviewBPM)
             store.write(p.piece,point) { [weak self] in self?.practiceError="Không lưu được tiến độ trên máy." }
         }
         if flush {store.flush()}
@@ -388,11 +388,41 @@ final class Studio: ObservableObject {
     func changeSpeed(_ percent:Int) {
         guard (1...125).contains(percent) else {return}
         silenceBacking()
+        anchorPreviewClock()
         passage.speed=Double(percent)/100
         metrics.resetTiming()
     }
+    static let previewTempoRange = 20...300
+    @Published private var selectedPreviewBPM:Int?
+    private var previewRate:Double {
+        selectedPreviewBPM.map { Double($0) / passage.piece.openingBPM } ?? passage.speed
+    }
+    var previewBPM:Int {
+        selectedPreviewBPM ?? Int((passage.piece.openingBPM * passage.speed).rounded())
+    }
+    func changePreviewBPM(_ bpm:Int) {
+        guard Self.previewTempoRange.contains(bpm), bpm != selectedPreviewBPM else { return }
+        anchorPreviewClock()
+        selectedPreviewBPM = bpm
+        schedulePracticeSave()
+    }
+    private func anchorPreviewClock() {
+        if listening && playing {
+            let now = fixedTime ?? clock()
+            previewOffset = previewPosition(at: now)
+            started = now
+        }
+    }
     @Published var laps = 0
     private var previewReturn:Int?
+    private var previewClip:Clip?
+    // Seconds in the score at its original tempo, independent of playback speed.
+    private var previewOffset = 0.0
+    private(set) var resumeAfterScrub = false
+    var previewPaused:Bool { listening && !playing && !resumeAfterScrub }
+    private func previewPosition(at now:Double) -> Double {
+        previewOffset + (playing ? max(0, now - started) * previewRate : 0)
+    }
     @Published var listening = false
     @Published var showVideo = false
     @Published var showFingers=false
@@ -432,6 +462,7 @@ final class Studio: ObservableObject {
         hasLesson=true
         practiceError=""
         passage=lesson
+        selectedPreviewBPM = point?.previewBPM.flatMap { Self.previewTempoRange.contains($0) ? $0 : nil }
         practice=true
         showLibrary=false
         step=index
@@ -533,22 +564,74 @@ final class Studio: ObservableObject {
             if matched {cueBacking()}
         }
     }
-    func listen() {
+    func listen(from index:Int? = nil) {
         stop()
-        previewReturn=step
-        let clip=passage.clip()
-        let base=passage.first
-        step=base
-        listening=true
-        playEvents(clip.events,loopDuration:clip.duration) { [weak self] elapsed in
+        previewReturn = step
+        var unscaled = passage
+        unscaled.speed = 1
+        let clip = unscaled.clip()
+        previewClip = clip
+        listening = true
+        step = index.flatMap { (passage.first...passage.last).contains($0) ? $0 : nil } ?? passage.first
+        previewOffset = step == passage.first ? 0 : clip.groups[step - passage.first].time
+        playPreview(clip)
+    }
+    func togglePreview() {
+        guard !resumeAfterScrub else { return }
+        guard let clip = previewClip else { listen(from: step); return }
+        if playing {
+            let offset = previewPosition(at: fixedTime ?? clock())
+            if offset >= clip.duration && !passage.loop { stop(); return }
+            previewOffset = clip.duration > 0 ? offset.truncatingRemainder(dividingBy: clip.duration) : 0
+            silencePreview()
+            step = passage.first + (clip.groups.lastIndex { $0.time <= previewOffset } ?? 0)
+        } else {
+            playPreview(clip)
+        }
+    }
+    func editPreviewSlider(_ editing:Bool) {
+        guard let clip = previewClip else { return }
+        if editing {
+            guard playing else { return }
+            resumeAfterScrub = true
+            silencePreview()
+            previewOffset = clip.groups[step - passage.first].time
+        } else if resumeAfterScrub {
+            resumeAfterScrub = false
+            playPreview(clip)
+        }
+    }
+    func seekPreview(_ index:Int) {
+        guard let clip = previewClip else { jump(index); return }
+        let wasPlaying = playing
+        if wasPlaying { silencePreview() }
+        step = min(passage.last, max(passage.first, index))
+        previewOffset = clip.groups[step - passage.first].time
+        if wasPlaying { playPreview(clip) }
+    }
+    private func silencePreview() {
+        timer?.invalidate()
+        timer = nil
+        for key in active { press(key, 0, fromTrack: true) }
+        if pedal { press(-1, 0, fromTrack: true) }
+        playing = false
+    }
+    private func playPreview(_ clip:Clip) {
+        let base = passage.first
+        playEvents(clip.events, from: previewOffset, loopDuration: clip.duration) { [weak self] elapsed in
             guard let self else { return }
-            while self.step<self.passage.last && elapsed>=clip.groups[self.step-base+1].time { self.step+=1 }
+            while self.step < self.passage.last && elapsed >= clip.groups[self.step - base + 1].time {
+                self.step += 1
+            }
         }
     }
     private func endPreview() {
         guard listening else {return}
         step=previewReturn ?? passage.first
         previewReturn=nil
+        resumeAfterScrub=false
+        previewClip=nil
+        previewOffset=0
         listening=false
         schedulePracticeSave()
     }
@@ -618,6 +701,17 @@ final class Studio: ObservableObject {
     private var physicalPedal = false
     private var spacePedal = false
 
+    #if os(macOS)
+    func handleSpace(down:Bool, repeating:Bool) {
+        guard !repeating else { return }
+        if practice {
+            if down && (listening || !muted || external) { togglePreview() }
+        } else {
+            sustain(down, physical:false)
+        }
+    }
+    #endif
+
     private var initialized = false
     private var clearTraces: Timer?
     func setup() {
@@ -633,14 +727,19 @@ final class Studio: ObservableObject {
         if input.start() { scan() } else { midiError = "Không mở được Core MIDI." }
     #if os(macOS)
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching:[.keyDown,.keyUp]) { [weak self] e in
-            guard let self, !self.showVideo, !self.showFingers, !self.showLibrary, !self.showTakes, !self.showReport, NSApp.keyWindow?.sheetParent == nil, !(NSApp.keyWindow is NSPanel),
-                  NSApp.keyWindow == NSApp.mainWindow,
+            guard let self, !self.showVideo, !self.showFingers, !self.showLibrary, !self.showTakes, !self.showReport,
+                  let window = NSApp.keyWindow, window.attachedSheet == nil,
                   e.modifierFlags.intersection([.command,.control,.option]).isEmpty || e.type == .keyUp
             else { return e }
+            let inStudio = window == NSApp.mainWindow && window.sheetParent == nil && !(window is NSPanel)
+            let inScore = self.showScorePage && e.keyCode == 49 && window.sheetParent != nil
+            guard inStudio || inScore else { return e }
             let down = e.type == .keyDown
-            if e.keyCode == 53 { self.stop(); return nil }
+            if down, let editor = e.window?.firstResponder as? NSTextView, editor.isEditable { return e }
+            if e.keyCode == 53 { if down { self.stop() }; return nil }
             if e.keyCode == 49 {
-                if !e.isARepeat { self.sustain(down,physical:false) }
+                if self.practice && e.modifierFlags.contains(.shift) { return e }
+                self.handleSpace(down:down, repeating:e.isARepeat)
                 return nil
             }
             if let ch = e.charactersIgnoringModifiers?.lowercased().first, let i = keymap.firstIndex(of:ch) {
@@ -650,7 +749,7 @@ final class Studio: ObservableObject {
             return e
         }
         blur = NotificationCenter.default.addObserver(forName:NSApplication.didResignActiveNotification,object:nil,queue:.main) { [weak self] _ in
-            if let self, !self.playing { self.stop() }
+            if let self, !self.playing && !self.listening { self.stop() }
         }
     #endif
     }
@@ -737,7 +836,7 @@ final class Studio: ObservableObject {
         catch { audioError = "Không nạp được bộ tiếng này." }
     }
     func sustain(_ on: Bool, physical: Bool) {
-        if playing { return }
+        if playing || listening { return }
         var sent=false
         if physical { physicalPedal = on }
         else {
@@ -751,7 +850,7 @@ final class Studio: ObservableObject {
         #if os(iOS)
         guard !suspended else { input.configure(nil); return }
         #endif
-        guard !playing, input.source != 0 else { input.configure(nil); return }
+        guard !playing, !listening, input.source != 0 else { input.configure(nil); return }
         let out = external ? output : nil
         let synth = muted ? nil : instrument
         let curve = self.curve
@@ -779,7 +878,7 @@ final class Studio: ObservableObject {
         } else if !muted { instrument?.play(n,velocity) }
     }
     func press(_ n: Int,_ v: Int, fromTrack: Bool = false, alreadySent: Bool = false, midiTime:Double? = nil) {
-        if playing && !fromTrack { return }
+        if (playing || listening) && !fromTrack { return }
         let now = fixedTime ?? clock()
         carried.remove(n)
         if v>0 && backingKeys.contains(n) {
@@ -866,11 +965,35 @@ final class Studio: ObservableObject {
         demo = example
         playEvents(events)
     }
-    private func playEvents(_ events:[Event], loopDuration:Double=0, update: ((Double)->Void)? = nil) {
+    private func playEvents(_ events:[Event], from offset:Double=0, loopDuration:Double=0, update: ((Double)->Void)? = nil) {
         playing = true
         syncRoute()
-        started = clock()
+        started = listening ? (fixedTime ?? clock()) : clock()
         var next = 0
+        if offset > 0 {
+            // Restore held keys and pedal resonance when entering in the middle of a note.
+            var held = [Int:Int](), ringing = [Int:Int]()
+            var pedalDown = false
+            while next < events.count && events[next].time <= offset {
+                let e = events[next]
+                if e.key == -1 {
+                    pedalDown = e.value >= 64
+                    if !pedalDown { ringing.removeAll() }
+                } else if e.value > 0 {
+                    held[e.key] = e.value
+                    ringing.removeValue(forKey: e.key)
+                } else if let velocity = held.removeValue(forKey: e.key), pedalDown {
+                    ringing[e.key] = velocity
+                }
+                next += 1
+            }
+            if pedalDown { press(-1, 127, fromTrack: true) }
+            for (key, velocity) in ringing {
+                press(key, velocity, fromTrack: true)
+                press(key, 0, fromTrack: true)
+            }
+            for (key, velocity) in held { press(key, velocity, fromTrack: true) }
+        }
         let t = Timer(timeInterval:0.006,repeats:true) { [weak self] t in
             guard let self else { t.invalidate(); return }
             func deliver(_ dt:Double) {
@@ -881,14 +1004,16 @@ final class Studio: ObservableObject {
                     next += 1
                 }
             }
-            let dt = self.elapsed
+            let now = self.fixedTime ?? clock()
+            let dt = self.listening ? self.previewPosition(at: now) : self.elapsed
             deliver(dt)
             // The last note-off can precede B by an entire rest.
             if next == events.count && self.listening && dt<loopDuration {return}
             if next == events.count && self.listening && self.passage.loop && loopDuration>0 {
                 // Reuse this timer and the prepared clip. Keep the original beat
                 // grid even when a timer tick arrives late or the UI was busy.
-                self.started += floor(dt/loopDuration)*loopDuration
+                self.previewOffset = dt.truncatingRemainder(dividingBy: loopDuration)
+                self.started = now
                 self.step=self.passage.first
                 next=0
                 deliver(dt.truncatingRemainder(dividingBy:loopDuration))

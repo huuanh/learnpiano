@@ -51,7 +51,7 @@ public final class Check {
         return score.bars.size();
     }
     static void compare(long ptr,String path) throws Exception {
-        int count=0,lessons=0,bars=0;
+        int count=0,lessons=0,bars=0,workbook=0,workbookBars=0,otherNotes=0;
         try(ZipFile zip=new ZipFile(path)){
             for(String line:lines(zip,"catalog.tsv")){
                 String[] info=line.split("\t");
@@ -66,7 +66,11 @@ public final class Check {
                     for(int i=2;i<hits.length;i++){notes.add(hits[i].split(","));groups.add(group);}
                     group++;
                 }
-                bars+=score(zip,info[0],beats);
+                int measures=score(zip,info[0],beats);
+                bars+=measures;
+                if(info[4].equals("Piano thầy Minh")) {workbook++;workbookBars+=measures;}
+                else otherNotes+=notes.size();
+                require(new Lesson(line).openingBpm>0,info[0]+" BPM");
                 double[] raw=new double[notes.size()*8];int pos=0;
                 for(String[] n:notes){
                     for(int j:new int[]{6,7,0,1,8,9})raw[pos++]=Double.parseDouble(n[j]);
@@ -84,7 +88,7 @@ public final class Check {
             }
         }
         System.out.println("PASS Android notation, both staves, step mapping and wrapping: "+bars+" bars");
-        require(count==30790 && lessons==99,"catalog");
+        require(otherNotes==30790 && lessons==168 && workbook==69 && workbookBars==1909,"catalog");
         System.out.println("PASS Android and Swift grouping, hands and fingers: "+count+" notes / "+lessons+" lessons");
     }
     static void practice(long p) {
@@ -126,9 +130,35 @@ public final class Check {
         require(r[0]==1 && r[1]==0 && r[3]==1,"first attempt only");
         System.out.println("PASS Android MIDI, legato, backing, tempo, per-hand score and retry");
     }
+    static void preview() {
+        List<Lesson.Beat> beats=Arrays.asList(
+            new Lesson.Beat("0 1 60,80,1500,2,1,0,0,1.5,1,2,-1"),
+            new Lesson.Beat("750 1 62,80,1200,2,2,750,0.75,1.2,1,2,-1"),
+            new Lesson.Beat("1500 1 64,80,2250,2,3,1500,1.5,2.25,1,2,-1"));
+        Set<Integer> held=new HashSet<>();
+        PreviewPlayer player=new PreviewPlayer(beats,Arrays.asList(0,1,2),0,100,
+            (note,v)->{if(v>0)held.add(note.key);else held.remove(note.key);});
+        player.setRate(1,0);player.seek(0,0);player.resume(0);
+        require(held.equals(Collections.singleton(60)),"opening attack");
+        player.setRate(200.0/80,300);
+        require(player.tick(450)==30 && player.step==0,"tempo anchored mid-note");
+        player.pause(450);
+        require(held.isEmpty() && !player.playing,"silent pause");
+        player.resume(5000);
+        require(player.tick(5029)==1 && player.step==0,"exact resume");
+        player.tick(5030);
+        require(player.step==1 && held.size()==2,"tempo and sustained note");
+        player.seek(2,5100);
+        require(held.equals(Collections.singleton(64)),"seek while playing");
+        player.pause(5150);player.seek(1,6000);player.setRate(1,6000);
+        require(!player.playing && held.isEmpty(),"seek and edit while paused");
+        player.resume(6200);require(held.size()==2,"restore chord across seek");
+        require(player.tick(7700)<0 && held.isEmpty(),"final release");
+        System.out.println("PASS preview seek, pause, resume, held notes and live 80 to 200 BPM");
+    }
     public static void main(String[] args) throws Exception {
         PracticeCore session=new PracticeCore();
-        try {compare(session.handle,args[0]);practice(session.handle);}
+        try {compare(session.handle,args[0]);practice(session.handle);preview();}
         finally {session.close();}
     }
 }

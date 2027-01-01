@@ -119,7 +119,7 @@ struct ScoreShelf:View {
     }
 }
 
-private struct PageView:NSViewRepresentable {
+struct PageView:NSViewRepresentable {
     let url:URL
     let view:PDFView
     func makeNSView(context:Context)->PDFView {

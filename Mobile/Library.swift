@@ -17,6 +17,9 @@ struct MobileLibrary:View {
     @State private var page=0
     @State private var importing=false
     @State private var files=[ScoreFile]()
+    @State private var exercises=[WorkbookExercise]()
+    @State private var printedPage:URL?
+    private let workbookFolder=Bundle.main.bundleURL.appending(path:"PianoThayMinh")
     @State private var errorText=""
     @State private var loading:Task<Void,Never>?
     @AppStorage("mobile.fits61") private var only61=false
@@ -28,6 +31,15 @@ struct MobileLibrary:View {
         NavigationStack {
             VStack(spacing:8){
                 ResumeLessonButton(s:s).padding(.horizontal)
+                NavigationLink {
+                    workbook
+                } label:{
+                    HStack {
+                        Label("Piano thầy Minh",systemImage:"music.note.list")
+                        Spacer()
+                        Image(systemName:"chevron.right").font(.caption)
+                    }.padding(.horizontal).frame(minHeight:44)
+                }
                 Picker("Nội dung",selection:$page) {
                     Text("Bản nhạc").tag(0)
                     Text("Luyện ngón").tag(1)
@@ -112,6 +124,43 @@ struct MobileLibrary:View {
                 }
             } catch { if !Task.isCancelled { errorText=error.localizedDescription } }
         }
+    }
+    private var workbook:some View {
+        let playable=exercises.filter { $0.referenceOnly != true }
+        return List {
+            Section("\(playable.count) bài tập") {
+                ForEach(playable) { exercise in
+                    HStack {
+                        Button {
+                            let folder=workbookFolder
+                            load { .lesson(Passage(try exercise.piece(in:folder).restored())) }
+                        } label:{
+                            VStack(alignment:.leading,spacing:4) {
+                                Text(exercise.title).font(.headline)
+                                Text(exercise.lesson).font(.caption).foregroundStyle(.secondary)
+                                if let bar=s.savedBars[exercise.id] {
+                                    Label("Ô \(bar)",systemImage:"bookmark.fill").font(.caption)
+                                }
+                            }.frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
+                        }
+                        Button { printedPage=workbookFolder.appending(path:exercise.id+".pdf") } label:{
+                            Image(systemName:"doc.richtext").frame(width:44,height:44)
+                        }.accessibilityLabel("Xem bản in \(exercise.title)")
+                    }.buttonStyle(.borderless)
+                }
+            }
+            Section("Đề tham khảo") {
+                ForEach(exercises.filter { $0.referenceOnly == true }) { exam in
+                    Button(exam.lesson) { printedPage=workbookFolder.appending(path:exam.id+".pdf") }
+                }
+            }
+        }
+        .navigationTitle("Piano thầy Minh")
+        .task {
+            do { exercises=try WorkbookExercise.catalog(in:workbookFolder) }
+            catch { errorText="Không mở được mục lục Piano thầy Minh. \(error.localizedDescription)" }
+        }
+        .quickLookPreview($printedPage)
     }
     private var songs:some View {
         let filtered=matching

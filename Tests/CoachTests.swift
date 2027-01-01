@@ -25,11 +25,13 @@ func checkCoach() throws {
     strike(s,[21],2)
     precondition(s.spots.count==1 && s.spots[0].id==1 && s.spots[0].mistakes.pitch==2)
     strike(s,s.target,3)
+    s.changePreviewBPM(200)
     let position=s.step
     s.savePractice(flush:true)
     let restored=Studio()
     restored.usePracticeStore(PracticeStore(folder:temporary))
     precondition(restored.practice && restored.passage.piece.title==lessons[6].title)
+    precondition(restored.previewBPM == 200)
     precondition(restored.step==position && restored.passage.selection==4..<12 && restored.passage.hand==2)
     precondition(restored.duet && restored.faster && restored.passage.loop && restored.speedPercent==65)
     precondition(restored.trouble==s.trouble && restored.backingKeys.isEmpty && !restored.playing)

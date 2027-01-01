@@ -24,6 +24,7 @@ struct WrittenTime:Codable {
     var positions:[Range<Double>]
     var measures:[MeasureSpec]
     var estimated=false
+    var openingBPM:Double?
     // Optional notated tie within a sustained strike, keyed by note ID.
     // It changes the engraving only, never playback or the practice steps.
     var tieAfterTicks:[Int:Int]?
@@ -46,6 +47,7 @@ struct WrittenTime:Codable {
 
     static func midi(_ sequence:MusicSequence,notes:[Strike],pickup:Double,end:Double)throws->WrittenTime {
         var changes=[(Double,Meter)]()
+        var openingBPM = 120.0
         var tempo:MusicTrack?,it:MusicEventIterator?
         if MusicSequenceGetTempoTrack(sequence,&tempo)==noErr,let tempo,
            NewMusicEventIterator(tempo,&it)==noErr,let it {
@@ -55,6 +57,11 @@ struct WrittenTime:Codable {
                 var type:MusicEventType=0,size:UInt32=0,beat=0.0
                 var data:UnsafeRawPointer?
                 guard MusicEventIteratorGetEventInfo(it,&beat,&type,&data,&size)==noErr else {break}
+                if type == kMusicEventType_ExtendedTempo, beat == 0, let data,
+                   size >= MemoryLayout<ExtendedTempoEvent>.size {
+                    let bpm = data.loadUnaligned(as: ExtendedTempoEvent.self).bpm
+                    if bpm.isFinite && bpm > 0 { openingBPM = bpm }
+                }
                 if type==kMusicEventType_Meta,let data,size>=10,beat.isFinite,beat>=0 {
                     let bytes=data.assumingMemoryBound(to:UInt8.self)
                     // MIDIMetaEvent contains a four-byte type header and UInt32 length.
@@ -74,7 +81,9 @@ struct WrittenTime:Codable {
             let a=try quarter(note.start),b=try quarter(note.end)
             return a..<max(a,b)
         }
-        return regular(positions,changes:changes,pickup:pickup,end:end,estimated:changes.isEmpty)
+        var timing = regular(positions,changes:changes,pickup:pickup,end:end,estimated:changes.isEmpty)
+        timing.openingBPM = openingBPM
+        return timing
     }
 }
 

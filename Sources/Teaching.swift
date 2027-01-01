@@ -4,7 +4,8 @@ import UniformTypeIdentifiers
 struct LibraryView:View {
     @ObservedObject var s:Studio
     @State private var scores=false
-    @State private var songs=true
+    private enum Section: String { case songs, drills, workbook }
+    @AppStorage("library.section") private var section = Section.songs
     @State private var query=""
     @State private var genre=""
     @State private var trinhTitle=""
@@ -105,16 +106,20 @@ struct LibraryView:View {
             HStack {
                 Text("Học đàn").font(.title2.bold())
                 Spacer()
-                Picker("Thư viện",selection:$songs) {
-                    Text("Bản nhạc (\(StudySong.all.count))").tag(true)
-                    Text("Luyện ngón (\(lessons.count))").tag(false)
-                }.pickerStyle(.segmented).labelsHidden().frame(width:320)
+                Picker("Thư viện",selection:$section) {
+                    Text("Bản nhạc (\(StudySong.all.count))").tag(Section.songs)
+                    Text("Luyện ngón (\(lessons.count))").tag(Section.drills)
+                    Text("Piano thầy Minh").tag(Section.workbook)
+                }.pickerStyle(.segmented).labelsHidden().frame(width:435)
                 Spacer()
                 Button("Đóng") { s.showLibrary=false }.keyboardShortcut(.cancelAction)
             }
             ResumeLessonButton(s:s)
-            if songs { catalog.frame(height:s.hasLesson ? 380:430) }
-            else { drills.frame(height:430) }
+            switch section {
+            case .songs: catalog.frame(height:s.hasLesson ? 380:430)
+            case .drills: drills.frame(height:430)
+            case .workbook: MinhWorkbook(studio:s).frame(height:430)
+            }
             Divider()
             HStack {
                 Button { scores=true } label: { Chip(icon:"doc.richtext",label:"Ảnh và PDF",color:mint) }
@@ -153,6 +158,7 @@ struct LessonPanel:View {
     @ObservedObject var s:Studio
     var list:Passage { s.passage }
     var message:String {
+        if s.previewPaused { return "Đã tạm dừng nghe thử." }
         if s.listening { return "Quan sát phím sáng rồi thử chơi lại." }
         if s.matched { return "Đúng rồi! Chơi tiếp hoặc nhả tay." }
         if s.current==nil { return "Hoàn thành · \(list.last-list.first+1-s.wrong.count)/\(list.last-list.first+1) bước đúng ngay lần đầu" }
@@ -171,7 +177,7 @@ struct LessonPanel:View {
         return Array(start...min(start+6,list.last))
     }
     var body:some View {
-        VStack(alignment:.leading,spacing:10) {
+        VStack(alignment:.leading,spacing:7) {
             HStack {
                 Button { s.showLibrary=true } label: {
                     HStack { Image(systemName:"books.vertical.fill").foregroundStyle(mint); Text(list.piece.title).lineLimit(1); Image(systemName:"chevron.down").font(.caption) }
@@ -223,18 +229,17 @@ struct LessonPanel:View {
                 Text(message).font(.system(size:17,weight:.medium)).foregroundStyle(s.matched || s.current==nil ? mint : .white).lineLimit(1).minimumScaleFactor(0.65)
                 Spacer()
                 if s.current==nil { Button("Tập lại") { s.jump(list.first) }.foregroundStyle(peach) }
-                else { Button(s.showHints ? "Ẩn gợi ý" : "Hiện gợi ý") { s.showHints.toggle() }.foregroundStyle(peach) }
+                Button(s.showHints ? "Ẩn gợi ý" : "Hiện gợi ý") { s.showHints.toggle() }.foregroundStyle(peach)
             }
-            HStack(spacing:14) {
-                Button { s.jump(list.first) } label: { Image(systemName:"backward.end.fill") }.help("Về đầu đoạn")
-                Button { s.jump(s.step-1) } label: { Image(systemName:"chevron.left") }.disabled(s.step<=list.first)
-                Slider(value:Binding(get:{Double(min(s.step,list.last))},set:{s.jump(Int($0.rounded()))}),in:Double(list.first)...Double(max(list.first+1,list.last)),step:1).disabled(list.last==list.first).accessibilityLabel("Chọn bước")
-                Button { s.jump(s.step+1) } label: { Image(systemName:"chevron.right") }.disabled(s.step>=list.last)
-                SectionMenu(s:s).menuStyle(.borderlessButton).fixedSize()
-                Button("A  \(list.first+1)") { s.passage.markStart(at:s.step); s.jump(s.step) }.disabled(s.current==nil).help("Đánh dấu đầu đoạn")
-                Button("B  \(list.last+1)") { s.passage.markEnd(at:s.step); s.jump(list.first) }.disabled(s.current==nil).help("Đánh dấu cuối đoạn, gồm cả bước này")
-                Button("Cả bài") { s.passage.selectSection(nil); s.jump(0) }.foregroundStyle(mint)
-            }.disabled(s.playing)
+            HStack(spacing:12) {
+                PreviewStopButton(s:s)
+                Button { s.seekPreview(list.first) } label: { Image(systemName:"backward.end.fill") }.help("Về đầu đoạn")
+                Button { s.seekPreview(s.step-1) } label: { Image(systemName:"chevron.left") }.disabled(s.step<=list.first).help("Bước trước")
+                PreviewPlayButton(s:s)
+                PreviewSeekSlider(s:s)
+                Button { s.seekPreview(s.step+1) } label: { Image(systemName:"chevron.right") }.disabled(s.step>=list.last).help("Bước tiếp theo")
+                PreviewSpeed(s:s)
+            }
         }.padding(18).frame(width:640).background(Color(0x0c1326).opacity(0.82),in:RoundedRectangle(cornerRadius:21)).padding(.leading,28).padding(.bottom,30)
     }
 }
@@ -252,17 +257,15 @@ struct LessonBar:View {
                 }.disabled(!s.passage.canFilter(i))
             }
         } label: { Text(["Cả hai tay","Tay trái","Tay phải"][s.passage.hand]+(s.duet ? " + đệm":"")) }.fixedSize().disabled(s.playing)
-        Menu {
-            ForEach([50,65,75,85,100,125],id:\.self) { n in
-                Button("\(n)%") { s.changeSpeed(n) }
-            }
-        } label: { Text("\(s.speedPercent)%"+(s.faster ? " ↑":"")) }.fixedSize().disabled(s.playing)
+        Group {
+            SectionMenu(s:s).menuStyle(.borderlessButton).fixedSize()
+            Button("A  \(s.passage.first+1)") { s.passage.markStart(at:s.step); s.jump(s.step) }.disabled(s.current==nil).help("Đánh dấu đầu đoạn")
+            Button("B  \(s.passage.last+1)") { s.passage.markEnd(at:s.step); s.jump(s.passage.first) }.disabled(s.current==nil).help("Đánh dấu cuối đoạn")
+            Button("Cả bài") { s.passage.selectSection(nil); s.jump(0) }.foregroundStyle(mint)
+        }.disabled(s.listening)
         Button { s.toggleLoop() } label: {
             Chip(icon:"repeat",label:s.passage.loop ? "Đang lặp" : "Lặp",color:s.passage.loop ? mint : dim)
         }
-        Button { s.playing ? s.stop() : s.listen() } label: {
-            Chip(icon:s.playing ? "stop.fill" : "play.fill",label:s.playing ? "Dừng" : "Nghe đoạn",color:mint)
-        }.disabled(s.muted)
         Spacer()
         Button { s.stop(); s.showVideo=true } label: { Chip(icon:"video.fill",label:"Xuất video",color:peach) }.disabled(s.playing)
     }

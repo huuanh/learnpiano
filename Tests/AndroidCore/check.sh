@@ -9,7 +9,7 @@ export PATH="$JAVA_HOME/bin:$sdk/platform-tools:$PATH"
 apk=${1:-dist/May-Piano-0.9.8-Android.apk}
 tmp=$(mktemp -d .cache/android-test.XXXXXX)
 remote=/data/local/tmp/may-$(basename "$tmp")
-javac -source 8 -target 8 -Xlint:-options -encoding UTF-8 -classpath "$sdk/platforms/android-36/android.jar" -d "$tmp" Tests/AndroidCore/Check.java Android/src/{PracticeCore,Lesson,Score}.java
+javac -source 8 -target 8 -Xlint:-options -encoding UTF-8 -classpath "$sdk/platforms/android-36/android.jar" -d "$tmp" Tests/AndroidCore/Check.java Android/src/{PracticeCore,Lesson,Score,PreviewPlayer}.java
 "$sdk/build-tools/36.0.0/d8" --min-api 26 --lib "$sdk/platforms/android-36/android.jar" --output "$tmp/check.jar" "$tmp"/local/xiu/maypiano/*.class
 abi=$(adb shell getprop ro.product.cpu.abi | tr -d '\r')
 unzip -p "$apk" "lib/$abi/libmay.so" >"$tmp/libmay.so"

@@ -13,8 +13,10 @@
 		380F40E8891F42DD81BB68D3 /* Voices.cpp in Sources */ = {isa = PBXBuildFile; fileRef = EA29E8039CDB0BE8BB4CC696 /* Voices.cpp */; };
 		45F8D23811665B3E00927E69 /* Lessons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22CEDEAE46CF129E99CD7E83 /* Lessons.swift */; };
 		522BCF9281C407F859BACF70 /* SheetScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39183D6882A9180C5425888E /* SheetScore.swift */; };
+		69F10A5D8E644003A935B23A /* WorkbookExercise.swift in Sources */ = {isa = PBXBuildFile; fileRef = F047461AAF564A44BD3AD2BA /* WorkbookExercise.swift */; };
 		54433DEA77DE1BF7090F476D /* Piano in Resources */ = {isa = PBXBuildFile; fileRef = 060E8E88876D796E83C5201D /* Piano */; };
 		5A1A29A7A912FFE297C1830C /* Songbook in Resources */ = {isa = PBXBuildFile; fileRef = 689FD8BCF5254EC6447916C1 /* Songbook */; };
+		5EB6FD0230F743FEB72D8423 /* PianoThayMinh in Resources */ = {isa = PBXBuildFile; fileRef = 57FA2EDAC7A54E059F4023CD /* PianoThayMinh */; };
 		77F5B1C93AAAA2BB9ABFD42C /* Songbook.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7299A6A89FA9B0E4B0047A6 /* Songbook.swift */; };
 		7FD2643577C31249BC3BB20A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E9C2B90A5DCA5D29F2BEC039 /* Assets.xcassets */; };
 		8697410DAC263F0A4B7519DA /* Keyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD0CBB5A0E7FCD373171729 /* Keyboard.swift */; };
@@ -50,6 +52,7 @@
 		2C20AF2D595DCA3BD6C81349 /* GrandStaff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrandStaff.swift; sourceTree = "<group>"; };
 		86BA3C98784D4133BD01C02F /* Notation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notation.swift; sourceTree = "<group>"; };
 		39183D6882A9180C5425888E /* SheetScore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetScore.swift; sourceTree = "<group>"; };
+		F047461AAF564A44BD3AD2BA /* WorkbookExercise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkbookExercise.swift; sourceTree = "<group>"; };
 		4CD0CBB5A0E7FCD373171729 /* Keyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keyboard.swift; sourceTree = "<group>"; };
 		52A17FAEAE9A7D71BDD2E5EE /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
 		531CF068206BB3B95A4F3063 /* Movie.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Movie.swift; sourceTree = "<group>"; };
@@ -57,6 +60,7 @@
 		58083F315B63F763D7603EE1 /* QuickScore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickScore.swift; sourceTree = "<group>"; };
 		5C06F2356E73C2E6085EBB98 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
 		689FD8BCF5254EC6447916C1 /* Songbook */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Songbook; sourceTree = "<group>"; };
+		57FA2EDAC7A54E059F4023CD /* PianoThayMinh */ = {isa = PBXFileReference; lastKnownFileType = folder; path = PianoThayMinh; sourceTree = "<group>"; };
 		8950854F4BB58CEAA2260E02 /* ScoreLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreLibrary.swift; sourceTree = "<group>"; };
 		A5AB10DABB2A91D124E6A0C6 /* Music.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Music.swift; sourceTree = "<group>"; };
 		BA25B25535820EF455160F8A /* Fingering.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fingering.swift; sourceTree = "<group>"; };
@@ -113,6 +117,7 @@
 				87D17F4624A514E81DC7C8E0 /* Mobile */,
 				FB61758D0F0FDA4BA867C3D5 /* Sources */,
 				689FD8BCF5254EC6447916C1 /* Songbook */,
+				57FA2EDAC7A54E059F4023CD /* PianoThayMinh */,
 				86024CAD1E83101D97359D73 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -136,6 +141,7 @@
 				58083F315B63F763D7603EE1 /* QuickScore.swift */,
 				8950854F4BB58CEAA2260E02 /* ScoreLibrary.swift */,
 				39183D6882A9180C5425888E /* SheetScore.swift */,
+				F047461AAF564A44BD3AD2BA /* WorkbookExercise.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -205,6 +211,7 @@
 				7FD2643577C31249BC3BB20A /* Assets.xcassets in Resources */,
 				54433DEA77DE1BF7090F476D /* Piano in Resources */,
 				5A1A29A7A912FFE297C1830C /* Songbook in Resources */,
+				5EB6FD0230F743FEB72D8423 /* PianoThayMinh in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -231,6 +238,7 @@
 				289849A00CD20C17AAF45F0A /* QuickScore.swift in Sources */,
 				CC66D6BE824E4099AB77116B /* ScoreLibrary.swift in Sources */,
 				522BCF9281C407F859BACF70 /* SheetScore.swift in Sources */,
+				69F10A5D8E644003A935B23A /* WorkbookExercise.swift in Sources */,
 				8697410DAC263F0A4B7519DA /* Keyboard.swift in Sources */,
 				1C7784AFC175B3253AEA3C8F /* Library.swift in Sources */,
 				DCCB92AEB4D7C33676639663 /* MayPiano.swift in Sources */,
@@ -285,7 +293,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Mây Piano";
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
@@ -315,7 +323,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Mây Piano";
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;

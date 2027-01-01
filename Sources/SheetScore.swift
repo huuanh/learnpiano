@@ -98,6 +98,7 @@ struct SheetScore:Codable {
         }
         if let measures,!measures.isEmpty {piece.written=WrittenTime(positions:positions,measures:measures)}
         else {piece.written = .regular(positions,estimated:true)}
+        piece.written?.openingBPM = Double(max(1, bpm))
         return piece
     }
 }

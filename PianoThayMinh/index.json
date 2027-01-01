@@ -1,0 +1,540 @@
+[
+  {
+    "id": "minh-001",
+    "title": "Làm quen 5 ngón tay trên phím đàn",
+    "lesson": "Bài học 1",
+    "bookPage": 0,
+    "pages": 1,
+    "rightFingers": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      4,
+      3,
+      2,
+      1
+    ],
+    "leftFingers": [
+      5,
+      4,
+      3,
+      2,
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "minh-002",
+    "title": "Làm quen kỹ thuật chuyển ngón",
+    "lesson": "Bài học 1",
+    "bookPage": 0,
+    "pages": 1,
+    "rightFingers": [
+      1,
+      2,
+      3,
+      1,
+      2,
+      3,
+      4,
+      5,
+      4,
+      3,
+      2,
+      1,
+      3,
+      2,
+      1
+    ]
+  },
+  {
+    "id": "minh-003",
+    "title": "Je commence",
+    "lesson": "Bài học 3",
+    "bookPage": 1,
+    "pages": 1
+  },
+  {
+    "id": "minh-004",
+    "title": "Les premier pas",
+    "lesson": "Bài học 3",
+    "bookPage": 1,
+    "pages": 1
+  },
+  {
+    "id": "minh-005",
+    "title": "Danse villageoise",
+    "lesson": "Bài học 4",
+    "bookPage": 2,
+    "pages": 1
+  },
+  {
+    "id": "minh-006",
+    "title": "Berceuse",
+    "lesson": "Bài học 4",
+    "bookPage": 2,
+    "pages": 1
+  },
+  {
+    "id": "minh-007",
+    "title": "Contentement",
+    "lesson": "Bài học 4",
+    "bookPage": 2,
+    "pages": 1
+  },
+  {
+    "id": "minh-008",
+    "title": "Bài tập luyện dấu nối",
+    "lesson": "Bài học 4",
+    "bookPage": 3,
+    "pages": 1
+  },
+  {
+    "id": "minh-009",
+    "title": "Au clair de la lune",
+    "lesson": "Bài học 5",
+    "bookPage": 4,
+    "pages": 1
+  },
+  {
+    "id": "minh-010",
+    "title": "Luyện dấu lặng số 1",
+    "lesson": "Bài học 5",
+    "bookPage": 5,
+    "pages": 1
+  },
+  {
+    "id": "minh-011",
+    "title": "Luyện dấu lặng số 2",
+    "lesson": "Bài học 5",
+    "bookPage": 6,
+    "pages": 1
+  },
+  {
+    "id": "minh-012",
+    "title": "Luyện dấu chấm dôi",
+    "lesson": "Bài học 5",
+    "bookPage": 7,
+    "pages": 1
+  },
+  {
+    "id": "minh-013",
+    "title": "Con chim ri",
+    "lesson": "Bài học 6",
+    "bookPage": 8,
+    "pages": 1
+  },
+  {
+    "id": "minh-014",
+    "title": "Luyện quãng 6",
+    "lesson": "Bài học 6",
+    "bookPage": 9,
+    "pages": 1
+  },
+  {
+    "id": "minh-015",
+    "title": "Bài tập luyện ngón (8 quãng)",
+    "lesson": "Bài học 6",
+    "bookPage": 10,
+    "pages": 1
+  },
+  {
+    "id": "minh-016",
+    "title": "Oh My Darling, Clementine!",
+    "lesson": "Bài học 7",
+    "bookPage": 11,
+    "pages": 1
+  },
+  {
+    "id": "minh-017",
+    "title": "Luyện nốt móc đơn",
+    "lesson": "Bài học 7",
+    "bookPage": 12,
+    "pages": 1
+  },
+  {
+    "id": "minh-018",
+    "title": "Passacaglia",
+    "lesson": "Bài học 7",
+    "bookPage": 13,
+    "pages": 2
+  },
+  {
+    "id": "minh-019",
+    "title": "You Raise Me Up",
+    "lesson": "Bài học 7",
+    "bookPage": 15,
+    "pages": 1
+  },
+  {
+    "id": "minh-020",
+    "title": "Sonatina Op. 36 No. 1 (chương I)",
+    "lesson": "Bài học 8",
+    "bookPage": 16,
+    "pages": 1
+  },
+  {
+    "id": "minh-021",
+    "title": "Mẹ hiền yêu dấu",
+    "lesson": "Bài học 8",
+    "bookPage": 17,
+    "pages": 1
+  },
+  {
+    "id": "minh-022",
+    "title": "Hãy yêu nhau đi",
+    "lesson": "Bài học 8",
+    "bookPage": 18,
+    "pages": 1
+  },
+  {
+    "id": "minh-023",
+    "title": "Happy Birthday",
+    "lesson": "Bài học 8",
+    "bookPage": 19,
+    "pages": 1
+  },
+  {
+    "id": "minh-024",
+    "title": "Luyện dấu thăng số 1",
+    "lesson": "Bài học 9",
+    "bookPage": 20,
+    "pages": 1
+  },
+  {
+    "id": "minh-025",
+    "title": "Luyện staccato",
+    "lesson": "Bài học 9",
+    "bookPage": 21,
+    "pages": 1
+  },
+  {
+    "id": "minh-026",
+    "title": "Cánh rừng buồn (chương I)",
+    "lesson": "Bài học 9",
+    "bookPage": 22,
+    "pages": 1
+  },
+  {
+    "id": "minh-027",
+    "title": "Cánh rừng buồn (chương II)",
+    "lesson": "Bài học 9",
+    "bookPage": 23,
+    "pages": 1
+  },
+  {
+    "id": "minh-028",
+    "title": "You Are My Sunshine",
+    "lesson": "Bài học 10",
+    "bookPage": 24,
+    "pages": 1
+  },
+  {
+    "id": "minh-029",
+    "title": "Luyện dấu giáng số 1",
+    "lesson": "Bài học 10",
+    "bookPage": 25,
+    "pages": 1
+  },
+  {
+    "id": "minh-030",
+    "title": "Luyện dấu thăng số 2",
+    "lesson": "Bài học 10",
+    "bookPage": 26,
+    "pages": 1
+  },
+  {
+    "id": "minh-031",
+    "title": "Luyện quãng 8 (tay phải)",
+    "lesson": "Bài học 11",
+    "bookPage": 27,
+    "pages": 1
+  },
+  {
+    "id": "minh-032",
+    "title": "Cánh rừng buồn (chương III)",
+    "lesson": "Bài học 11",
+    "bookPage": 28,
+    "pages": 1
+  },
+  {
+    "id": "minh-033",
+    "title": "Passacaglia (quãng 8)",
+    "lesson": "Bài học 11",
+    "bookPage": 29,
+    "pages": 1
+  },
+  {
+    "id": "minh-034",
+    "title": "Always With Me",
+    "lesson": "Bài học 11",
+    "bookPage": 30,
+    "pages": 2
+  },
+  {
+    "id": "minh-035",
+    "title": "A Seaside Town",
+    "lesson": "Bài học 11",
+    "bookPage": 32,
+    "pages": 2
+  },
+  {
+    "id": "minh-036",
+    "title": "Song From a Secret Garden",
+    "lesson": "Bài học 11",
+    "bookPage": 34,
+    "pages": 2
+  },
+  {
+    "id": "minh-037",
+    "title": "Đề thi cuối khóa",
+    "lesson": "Đề thi Grade 1",
+    "bookPage": 36,
+    "pages": 1,
+    "referenceOnly": true
+  },
+  {
+    "id": "minh-038",
+    "title": "A Seaside Town",
+    "lesson": "Bài học 13",
+    "bookPage": 37,
+    "pages": 2
+  },
+  {
+    "id": "minh-039",
+    "title": "Sonatina Op. 36 No. 1 (chương I)",
+    "lesson": "Bài học 13",
+    "bookPage": 39,
+    "pages": 1
+  },
+  {
+    "id": "minh-040",
+    "title": "Mélodie irlandaise",
+    "lesson": "Bài học 13",
+    "bookPage": 40,
+    "pages": 1
+  },
+  {
+    "id": "minh-041",
+    "title": "Air populaire",
+    "lesson": "Bài học 13",
+    "bookPage": 40,
+    "pages": 1
+  },
+  {
+    "id": "minh-042",
+    "title": "We Wish You a Merry Christmas",
+    "lesson": "Bài học 13",
+    "bookPage": 41,
+    "pages": 1
+  },
+  {
+    "id": "minh-043",
+    "title": "Always With Me",
+    "lesson": "Bài học 13",
+    "bookPage": 42,
+    "pages": 2
+  },
+  {
+    "id": "minh-044",
+    "title": "Aubade printanière",
+    "lesson": "Bài học 15",
+    "bookPage": 44,
+    "pages": 1
+  },
+  {
+    "id": "minh-045",
+    "title": "Petite berceuse",
+    "lesson": "Bài học 15",
+    "bookPage": 44,
+    "pages": 1
+  },
+  {
+    "id": "minh-046",
+    "title": "Diễm xưa",
+    "lesson": "Bài học 15",
+    "bookPage": 45,
+    "pages": 1
+  },
+  {
+    "id": "minh-047",
+    "title": "Nắng thủy tinh",
+    "lesson": "Bài học 15",
+    "bookPage": 46,
+    "pages": 1
+  },
+  {
+    "id": "minh-048",
+    "title": "Jardin secret",
+    "lesson": "Bài học 15",
+    "bookPage": 47,
+    "pages": 2
+  },
+  {
+    "id": "minh-049",
+    "title": "Luyện nốt móc đôi số 1",
+    "lesson": "Bài học 16",
+    "bookPage": 49,
+    "pages": 1
+  },
+  {
+    "id": "minh-050",
+    "title": "Kiss the Rain",
+    "lesson": "Bài học 16",
+    "bookPage": 50,
+    "pages": 2
+  },
+  {
+    "id": "minh-051",
+    "title": "Endless Love",
+    "lesson": "Bài học 16",
+    "bookPage": 52,
+    "pages": 2
+  },
+  {
+    "id": "minh-052",
+    "title": "Luyện nốt móc đôi số 2",
+    "lesson": "Bài học 16",
+    "bookPage": 54,
+    "pages": 1
+  },
+  {
+    "id": "minh-053",
+    "title": "Canon in D",
+    "lesson": "Bài học 16",
+    "bookPage": 55,
+    "pages": 3
+  },
+  {
+    "id": "minh-054",
+    "title": "Mưa trên biển vắng",
+    "lesson": "Bài học 17",
+    "bookPage": 58,
+    "pages": 2
+  },
+  {
+    "id": "minh-055",
+    "title": "Romance d’amour",
+    "lesson": "Bài học 17",
+    "bookPage": 60,
+    "pages": 2
+  },
+  {
+    "id": "minh-056",
+    "title": "Luyện đảo phách",
+    "lesson": "Bài học 18",
+    "bookPage": 62,
+    "pages": 1
+  },
+  {
+    "id": "minh-057",
+    "title": "My Love",
+    "lesson": "Bài học 18",
+    "bookPage": 63,
+    "pages": 2
+  },
+  {
+    "id": "minh-058",
+    "title": "Right Here Waiting",
+    "lesson": "Bài học 18",
+    "bookPage": 65,
+    "pages": 2
+  },
+  {
+    "id": "minh-059",
+    "title": "Tong Hua",
+    "lesson": "Bài học 18",
+    "bookPage": 67,
+    "pages": 3
+  },
+  {
+    "id": "minh-060",
+    "title": "G minuet",
+    "lesson": "Bài học 19",
+    "bookPage": 70,
+    "pages": 1
+  },
+  {
+    "id": "minh-061",
+    "title": "Sonatina Op. 36 No. 1 (chương II)",
+    "lesson": "Bài học 19",
+    "bookPage": 71,
+    "pages": 1
+  },
+  {
+    "id": "minh-062",
+    "title": "Waltz in A Minor",
+    "lesson": "Bài học 19",
+    "bookPage": 72,
+    "pages": 1
+  },
+  {
+    "id": "minh-063",
+    "title": "When the Love Falls",
+    "lesson": "Luyện tập tổng hợp",
+    "bookPage": 73,
+    "pages": 2
+  },
+  {
+    "id": "minh-064",
+    "title": "Spring Time",
+    "lesson": "Luyện tập tổng hợp",
+    "bookPage": 75,
+    "pages": 2
+  },
+  {
+    "id": "minh-065",
+    "title": "Còn tuổi nào cho em",
+    "lesson": "Luyện tập tổng hợp",
+    "bookPage": 77,
+    "pages": 1
+  },
+  {
+    "id": "minh-066",
+    "title": "Ướt mi",
+    "lesson": "Luyện tập tổng hợp",
+    "bookPage": 78,
+    "pages": 1
+  },
+  {
+    "id": "minh-067",
+    "title": "Mariage d’amour",
+    "lesson": "Luyện tập tổng hợp",
+    "bookPage": 79,
+    "pages": 3
+  },
+  {
+    "id": "minh-068",
+    "title": "Đề thi cuối khóa",
+    "lesson": "Đề thi Grade 2",
+    "bookPage": 82,
+    "pages": 1,
+    "referenceOnly": true
+  },
+  {
+    "id": "minh-069",
+    "title": "Für Elise",
+    "lesson": "Đề thi Grade 2",
+    "bookPage": 83,
+    "pages": 4
+  },
+  {
+    "id": "minh-070",
+    "title": "Hungarian Sonata",
+    "lesson": "Đề thi Grade 2",
+    "bookPage": 87,
+    "pages": 4
+  },
+  {
+    "id": "minh-071",
+    "title": "River Flows in You",
+    "lesson": "Đề thi Grade 2",
+    "bookPage": 91,
+    "pages": 2
+  }
+]

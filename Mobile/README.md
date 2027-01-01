@@ -6,7 +6,7 @@ Thư mục Core chứa phần C++ dùng chung với Mac và Android. Xcode tự 
 
 ## Chạy bằng Xcode
 
-1. Nếu tải bản ZIP, hãy giải nén toàn bộ. Giữ MayPiano.xcodeproj, Signing.xcconfig, Core, Sources, Mobile và Songbook trong cùng thư mục. Mở **MayPiano.xcodeproj**.
+1. Nếu tải bản ZIP, hãy giải nén toàn bộ. Giữ MayPiano.xcodeproj, Signing.xcconfig, Core, Sources, Mobile, Songbook và PianoThayMinh trong cùng thư mục. Mở **MayPiano.xcodeproj**.
 2. Chọn scheme **MayPiano** rồi chọn một iPhone hoặc iPad Simulator. Nhấn **⌘R**.
 3. Trên máy thật, đăng nhập tài khoản Apple trong Xcode, chọn target **MayPiano → Signing & Capabilities → Team**. Giữ Automatically manage signing. Nếu cần, thay **Bundle Identifier** mặc định bằng mã riêng duy nhất. Chọn thiết bị đã kết nối, bật Developer Mode khi thiết bị yêu cầu rồi nhấn **⌘R**. Xem [chạy trên thiết bị](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices) và [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device).
 
@@ -22,13 +22,14 @@ Mở **…** khi đang tập. Thử **Cát bụi**, chọn **Tập từng đoạ
 - **Tăng dần** bật lặp từ đầu đoạn. Nếu tốc độ đang từ 100% trở lên, Mây bắt đầu ở 65%. Chơi hết vòng đúng ngay lần đầu và đạt ít nhất 90% nhịp để tăng 5 điểm phần trăm, tối đa 100%. Một bước đơn chỉ xét nốt. Tắt lặp để dừng tăng tốc.
 - **Kết quả và ô hay sai** liệt kê tối đa 5 ô có từ hai lần sai nốt hoặc lệch nhịp, riêng cho từng chế độ tay. Chọn **Tập lặp** để tập riêng ô đó. Dùng **Cả bài** để mở lại toàn bài.
 - **Tập tiếp** mở lại bài gần nhất. Chọn lại một bản phối trong thư viện để tập tiếp ở ô có dấu trang. Mây lưu riêng vị trí, đoạn A–B, tay, tốc độ, lặp, tăng dần, chế độ đệm, âm lượng đệm và ô hay sai cho từng bản trên máy. Nếu đã tập hết, lần sau bắt đầu ở đầu đoạn. Mở lại đúng tệp MIDI hoặc bản thu để khôi phục tiến độ. Dữ liệu không đồng bộ giữa các thiết bị.
-- **Nghe đoạn** phát mẫu từ đầu đoạn. Khi dừng hoặc nghe hết, Mây trở về vị trí trước khi nghe và giữ kết quả lượt tập.
+- Chạm **▶** để nghe từ bước đang chọn, **⏸** để tạm dừng. Thanh tua và ô BPM có ở cả màn hình tập và **Toàn bản**. Khi chuyển qua lại, bài tiếp tục phát hoặc giữ nguyên vị trí tạm dừng. Khi dừng hoặc nghe hết, Mây trở về vị trí trước khi nghe và giữ kết quả lượt tập.
 
 ## Chơi và học
 
 - Nhấn nhiều phím hoặc vuốt trên bàn phím. Vị trí chạm gần cuối phím cho tiếng mạnh hơn. Dùng dấu – và + để đổi quãng tám. Xoay ngang để có thêm phím. Vào nút thanh trượt để đặt số quãng tám, lực phím, âm lượng, độ vang và sắc âm.
 - Kết nối đàn tương thích USB MIDI bằng cáp dữ liệu và đầu chuyển phù hợp. Mở **Âm thanh và MIDI** để chọn cổng. Nếu đàn lấy điện qua USB và thiết bị không đủ nguồn, dùng hub có cấp nguồn. Khi nhận dạng LX706, Mây ban đầu tắt tiếng nội bộ để tránh đánh trùng với tiếng đàn. Có thể bật lại trong cài đặt.
 - Chọn **Học đàn → Bản nhạc → Thể loại → Nhạc Trịnh** để xem 5 ca khúc, mỗi bài có đủ 5 mức từ dễ tới khó. Chọn tên bài trong **Ca khúc**, rồi chọn cấp độ. Trong khi tập, mở **… → Tập từng đoạn** để chọn một phần hoặc trở lại **Cả bài**. Khi chơi, mũi tên chỉ hợp âm của ô kế tiếp nếu có thay đổi. Mở **Toàn bản** để xem hợp âm phía trên từng ô.
+- **Học đàn → Piano thầy Minh** có 69 bài tập theo thứ tự trong sách. Chạm tên bài để tập hoặc nghe thử, hoặc chạm biểu tượng tài liệu để xem bản in. Hai đề thi nằm riêng ở cuối danh sách.
 - **Học đàn** có 91 bài tập, 8 bài luyện ngón và bộ lọc 61 phím. Tìm tên không dấu, ví dụ “thang cuoi”. Tập theo phím sáng, tay trái màu cam và tay phải màu xanh. Bấm đủ nốt rồi nối sang bước sau hoặc nhả phím. Mở menu … để đánh dấu đoạn A–B, chỉnh ngón hoặc xuất MP4.
 - **Thu** ghi sự kiện MIDI. Dùng menu … sau khi dừng để tập lại hoặc lưu MIDI vào Tệp. Mây tự lưu riêng từng bản trên máy, ngay từ nốt đầu, sau đó khoảng một giây một lần khi có thay đổi và khi dừng. Sau khi mở lại ứng dụng, bản gần nhất có thể phát ngay. Nhấn biểu tượng đồng hồ ở màn hình chơi tự do để mở hoặc xóa bản cũ. Nếu ứng dụng bị đóng đột ngột, phần cuối sau lần ghi gần nhất có thể bị mất. Hãy xuất MIDI vào Tệp để giữ bản sao trước khi gỡ ứng dụng.
 - **Ảnh & PDF** nhập từ ứng dụng Tệp, có thể chọn nhiều trang nhạc. Đọc nhanh ước lượng cao độ từ khuông in thẳng, mỗi nhóm cách nhau một phách. Cần kiểm tra nốt và tiết tấu. Audiveris chỉ tích hợp trong bản Mac.

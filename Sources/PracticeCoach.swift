@@ -27,6 +27,7 @@ struct PracticePoint:Codable {
     var backingLevel:Int?
     var bar:Int?
     var catalogID:String?
+    var previewBPM:Int?
 }
 
 // The lesson is written only on selection or editing. Frequent checkpoints

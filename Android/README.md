@@ -1,16 +1,17 @@
 # Mây Piano cho Android
 
-Bản thử nghiệm 0.9.8-android.1 chạy từ Android 8.0 (API 26). APK dùng khóa debug, hỗ trợ arm64-v8a, armeabi-v7a và x86_64. Ứng dụng hoạt động ngoại tuyến.
+Bản thử nghiệm 0.9.8-android.6 chạy từ Android 8.0 (API 26). APK dùng khóa debug, hỗ trợ arm64-v8a, armeabi-v7a và x86_64. Ứng dụng hoạt động ngoại tuyến.
 
 ## Chơi đàn
 
 - Chạm phím hoặc cắm đàn MIDI qua cổng USB hỗ trợ chế độ host. Khi Android cung cấp thiết bị MIDI, tên thiết bị xuất hiện phía trên. Ứng dụng dùng cổng ra đầu tiên của đàn và ưu tiên GX61.
-- Chọn **Thư viện** để tìm 91 bản tập và 8 bài luyện ngón. Có thể gõ tên không dấu.
+- Chọn **Thư viện** để tìm 91 bản tập, 8 bài luyện ngón và 69 bài trong danh sách **Piano thầy Minh**. Có thể gõ tên không dấu.
 - Khi xoay ngang, đàn và trang **Toàn bản** tự ẩn thanh hệ thống. Vuốt xuống từ mép trên để hiện lại. Các nút điều khiển nằm chung một hàng phía trên khi màn hình đủ rộng. Xoay dọc để trở về bố cục hai hàng.
-- Trong bài tập, hai khuông hiện mặc định. Chọn **Thẻ nốt** hoặc **Khuông** để chuyển chế độ. **Toàn bản** mở trang nhạc cuộn được, có nút đổi cỡ và nghe mẫu. Khi dừng nghe, chạm vào nốt để chuyển đến bước tập tương ứng của tay đã chọn.
+- Trong bài tập, hai khuông hiện mặc định. Chọn **Thẻ nốt** hoặc **Khuông** để chuyển chế độ. **Toàn bản** mở trang nhạc cuộn được, có nút đổi cỡ, nút ▶/⏸ bên trái thanh tua và ô BPM bên phải. Khi chuyển qua lại giữa hai màn hình, bài tiếp tục phát hoặc giữ nguyên vị trí tạm dừng. Khi dừng nghe, chạm vào nốt để chuyển đến bước tập tương ứng của tay đã chọn.
 - Chọn **Tay trái** hoặc **Tay phải** để Mây đệm tay kia. Chọn **Trợ tập** để chỉnh tốc độ, âm lượng đệm và lặp cả bài. Thẻ nốt hiển thị số ngón, phím cam chỉ tay trái, xanh chỉ tay phải.
 - **Trợ tập → Kết quả từng tay** hiển thị điểm nốt, điểm nhịp, số nốt thừa, sớm và muộn. Mỗi bước chỉ tính lần thử đầu. Sau khi chơi hết bài, kết quả được giữ đến khi bắt đầu lượt tiếp theo.
-- **Nghe** bắt đầu ở bước hiện tại. Dừng nghe để tiếp tục tập. Mỗi bản phối lưu bước, tay, tốc độ, âm lượng đệm và chế độ lặp trên máy.
+- Chạm **▶** bên trái thanh tua để nghe từ bước hiện tại. Nút này chuyển thành **⏸** khi đang phát. Kéo thanh tua rồi thả để nghe tiếp từ bước vừa chọn. Nếu bài đang tạm dừng, chạm **▶** hoặc nhấn phím cách để phát tiếp. Bấm **■** để trở về bước đang tập.
+- Chạm số **BPM** bên phải thanh tua của bài, nhập tempo từ 20 đến 300 rồi nhấn **Enter** hoặc **Xong**. Tempo nghe thử được lưu riêng cho từng bài. Mỗi bản phối lưu bước, tay, tốc độ, âm lượng đệm và chế độ lặp trên máy.
 - **Tự do** chuyển sang đàn không có bài mẫu. Dùng các nút đổi quãng để di chuyển bàn phím.
 
 Bản Android hiện chưa có chọn đoạn A–B, thu âm, nhập MIDI hoặc ảnh/PDF và xuất video. Chưa kiểm tra trên GX61 kết nối trực tiếp với thiết bị Android.
@@ -30,4 +31,4 @@ Nguồn âm thanh và bản nhạc có trong [Mobile/Piano/Credits.txt](../Mobil
 
 ## Kiểm thử phần dùng chung
 
-Chạy `ANDROID_SERIAL=emulator-5592 bash Tests/AndroidCore/check.sh` với số hiệu máy ảo đang chạy. Bài kiểm thử nạp thư viện JNI trong APK, đối chiếu nhóm nốt, tay và ngón với kết quả xuất từ Swift cho cả 99 bài, sau đó thử MIDI, nối ngón, thay đổi nhịp, âm lượng, chấm điểm và chơi lại. Chỉ dùng với máy ảo.
+Chạy `ANDROID_SERIAL=emulator-5592 bash Tests/AndroidCore/check.sh` với số hiệu máy ảo đang chạy. Bài kiểm thử nạp thư viện JNI trong APK, đối chiếu nhóm nốt, tay và ngón với kết quả xuất từ Swift cho cả 168 bài, sau đó thử MIDI, nối ngón, thay đổi nhịp, âm lượng, chấm điểm và chơi lại. Chỉ dùng với máy ảo.

@@ -1,6 +1,46 @@
 import SwiftUI
 import AVFoundation
 
+struct MobilePreviewTransport:View {
+    @ObservedObject var s:Studio
+    @State private var tempoText=""
+    @State private var invalidTempo=false
+    @State private var dragging=false
+    @FocusState private var editingTempo:Bool
+
+    private func finishTempo() {
+        if !tempoText.isEmpty {
+            if let bpm=Int(tempoText),Studio.previewTempoRange.contains(bpm) { s.changePreviewBPM(bpm) }
+            else { invalidTempo=true }
+        }
+        tempoText=""
+    }
+    var body:some View {
+        let playing=s.playing || s.resumeAfterScrub
+        HStack(spacing:5) {
+            Button { s.togglePreview() } label:{
+                Image(systemName:playing ? "pause.fill":"play.fill").frame(width:36,height:44)
+            }.accessibilityLabel(playing ? "Tạm dừng":s.previewPaused ? "Phát tiếp":"Nghe thử")
+            Slider(value:Binding(get:{Double(min(s.step,s.passage.last))},set:{s.seekPreview(Int($0.rounded()))}),
+                   in:Double(s.passage.first)...Double(max(s.passage.first+1,s.passage.last)),step:1,
+                   onEditingChanged:{ editing in
+                       dragging=editing
+                       s.editPreviewSlider(editing)
+                   })
+                .disabled(s.passage.first==s.passage.last).accessibilityLabel("Vị trí nghe thử")
+            TextField("Tempo",text:$tempoText,prompt:Text(String(s.previewBPM)).foregroundStyle(.primary))
+                .keyboardType(.numbersAndPunctuation).submitLabel(.done).focused($editingTempo)
+                .textFieldStyle(.roundedBorder).multilineTextAlignment(.center).monospacedDigit()
+                .frame(width:48).accessibilityLabel("Nhập tempo nghe thử")
+                .onSubmit { editingTempo=false }
+                .onChange(of:editingTempo) { _,focused in if !focused { finishTempo() } }
+            Text("BPM").font(.caption).fixedSize()
+        }
+        .onDisappear { if dragging { dragging=false; s.editPreviewSlider(false) } }
+        .alert("Nhập tempo từ 20 đến 300 BPM",isPresented:$invalidTempo){Button("Đóng",role:.cancel){}}
+    }
+}
+
 struct PracticePanel:View {
     @ObservedObject var s:Studio
     let compact:Bool
@@ -9,10 +49,9 @@ struct PracticePanel:View {
     var p:Passage {s.passage}
     private var controls:some View {
         HStack(spacing:12) {
-            Button {if s.playing{s.stop()}else{s.listen()}} label:{
-                Image(systemName:s.playing ? "stop.fill":"play.fill").frame(width:41,height:41)
-                    .foregroundStyle(panel).background(mint,in:Circle())
-            }.accessibilityLabel(s.playing ? "Dừng":"Nghe đoạn")
+            Button {s.stop()} label:{
+                Image(systemName:"stop.fill").frame(width:41,height:41)
+            }.accessibilityLabel("Dừng nghe thử").disabled(!s.listening)
             Menu {
                 ForEach(0..<3){i in
                     Button(["Hai tay","Tay trái","Tay phải"][i]){s.chooseHand(i)}
@@ -56,12 +95,11 @@ struct PracticePanel:View {
     private var position:some View {
         HStack(spacing:4) {
             Text("\(min(s.step,p.last)-p.first+1)/\(p.last-p.first+1)").monospacedDigit().font(.caption).foregroundStyle(dim)
-            Button {s.jump(s.step-1)}label:{Image(systemName:"chevron.left").frame(width:32,height:40)}.disabled(s.step<=p.first)
-            Slider(value:Binding(get:{Double(min(s.step,p.last))},set:{s.jump(Int($0))}),
-                   in:Double(p.first)...Double(max(p.first+1,p.last)),step:1).disabled(p.first==p.last)
-            Button {s.jump(s.step+1)}label:{Image(systemName:"chevron.right").frame(width:32,height:40)}.disabled(s.step>=p.last)
-            Button {s.jump(p.first)}label:{Image(systemName:"arrow.counterclockwise").frame(width:38,height:40)}
-        }.disabled(s.playing)
+            Button {s.seekPreview(s.step-1)}label:{Image(systemName:"chevron.left").frame(width:32,height:40)}.disabled(s.step<=p.first)
+            MobilePreviewTransport(s:s)
+            Button {s.seekPreview(s.step+1)}label:{Image(systemName:"chevron.right").frame(width:32,height:40)}.disabled(s.step>=p.last)
+            Button {s.seekPreview(p.first)}label:{Image(systemName:"arrow.counterclockwise").frame(width:38,height:40)}
+        }
     }
     private var roadmap:some View {
         GeometryReader { g in
@@ -145,7 +183,7 @@ struct PracticePanel:View {
                 }.padding(14).background(Color(0x0c1327).opacity(0.76),in:RoundedRectangle(cornerRadius:22))
             }
         }.frame(maxHeight:.infinity)
-        .fullScreenCover(isPresented:$s.showScorePage,onDismiss:{s.stop()}){ScorePage(s:s)}
+        .fullScreenCover(isPresented:$s.showScorePage){ScorePage(s:s)}
         .sheet(isPresented:$s.showReport,onDismiss:{s.stop()}){PracticeReport(s:s)}
         .sheet(isPresented:$s.showFingers){FingerSheet(s:s)}
         .alert(p.piece.title,isPresented:$tip){Button("Đóng",role:.cancel){}} message:{Text(p.piece.tip)}

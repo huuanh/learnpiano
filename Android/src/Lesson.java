@@ -8,6 +8,7 @@ import java.util.*;
 final class Lesson {
     final String id,title,artist,genre,edition,tip,search;
     final int level;
+    final double openingBpm;
     final boolean flexible;
     static class Note {
         int key,velocity,end,hand,finger,start,lane,printed,printedFinger;
@@ -37,6 +38,7 @@ final class Lesson {
     Lesson(String row) {
         String[] f=row.split("\t",-1);
         id=f[0]; level=Integer.parseInt(f[1]); title=f[2]; artist=f[3]; genre=f[4]; edition=f[5]; tip=f[6]; flexible=f[7].equals("1");
+        openingBpm=Double.parseDouble(f[8]);
         search=plain(title+" "+artist+" "+genre+" "+edition);
     }
     static String plain(String text) {

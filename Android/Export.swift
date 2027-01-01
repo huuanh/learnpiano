@@ -38,7 +38,7 @@ import AVFoundation
                 rows.append(([String(Int((b.time*1000).rounded())),String(p.notation.stepBar[i]+1)]+notes).joined(separator:" "))
             }
             try rows.joined(separator:"\n").write(to:out.appendingPathComponent(id+".txt"),atomically:true,encoding:.utf8)
-            titles.append([id,String(level),piece.title,artist,category,edition,piece.tip,piece.flexible ? "1":"0"].map{$0.replacingOccurrences(of:"\t",with:" ").replacingOccurrences(of:"\n",with:" ")}.joined(separator:"\t"))
+            titles.append([id,String(level),piece.title,artist,category,edition,piece.tip,piece.flexible ? "1":"0",String(piece.openingBPM)].map{$0.replacingOccurrences(of:"\t",with:" ").replacingOccurrences(of:"\n",with:" ")}.joined(separator:"\t"))
         }
         for song in StudySong.catalog(in:folder) {
             let piece=try song.load(in:folder)
@@ -49,6 +49,12 @@ import AVFoundation
         precondition(titles.count==91 && count==30535)
         for (i,piece) in lessons.enumerated() {
             try write(piece,"drill-\(i)",0,"Mây Piano","Luyện ngón","Bài \(i+1)")
+        }
+        let workbook = URL(fileURLWithPath:"PianoThayMinh", isDirectory:true)
+        let exercises = try WorkbookExercise.catalog(in:workbook).filter { $0.referenceOnly != true }
+        precondition(exercises.count == 69 && Set(exercises.map(\.id)).count == exercises.count)
+        for exercise in exercises {
+            try write(exercise.piece(in:workbook), exercise.id, 0, "Piano thầy Minh", "Piano thầy Minh", exercise.lesson)
         }
         try titles.joined(separator:"\n").write(to:out.appendingPathComponent("catalog.tsv"),atomically:true,encoding:.utf8)
         let url=out.appendingPathComponent("grand.pcm")

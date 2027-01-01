@@ -17,10 +17,28 @@ final class PianoView extends View {
     int first=21,count=14,cardCount,firstCard;
     Bitmap sky;
     boolean compact,landscape;
+    static final int PLAY_SIZE=40;
+    int scrubPointer=-1;
     float staffBottom,skyHeight;
     boolean inlineProgress(){return landscape && compact && w>=500 && app.showStaff;}
-    float sliderStart(){return deckX+(inlineProgress()?panelWidth()*.38f+110:125);}
-    float sliderEnd(){return deckX+panelWidth()-(inlineProgress()?110:17);}
+    float stateLeft(){return deckX+(inlineProgress()?panelWidth()*.30f:13);}
+    float stateWidth(){
+        float available=sliderEnd()-stateLeft()-PLAY_SIZE-82;
+        return Math.max(0,Math.min(available,Math.min(104,panelWidth()*(inlineProgress()?.16f:.25f))));
+    }
+    float playLeft(){return stateLeft()+stateWidth();}
+    float sliderStart(){return playLeft()+PLAY_SIZE+6;}
+    float tempoLeft(){return deckX+panelWidth()-(inlineProgress()?105:8)-app.tempoField.getMeasuredWidth()/d;}
+    float sliderEnd(){return tempoLeft()-10;}
+    float footerHeight(){return inlineProgress()?4:compact?40:46;}
+    float sliderY(){return inlineProgress()?deckY+20:cardTop()+musicHeight()+footerHeight()/2;}
+    void positionTransport(){
+        if(w==0 || !app.practice)return;
+        app.playButton.setTranslationX(playLeft()*d);
+        app.playButton.setTranslationY((sliderY()-PLAY_SIZE/2f)*d);
+        app.tempoField.setTranslationX(tempoLeft()*d);
+        app.tempoField.setTranslationY(sliderY()*d-app.tempoField.getMeasuredHeight()/2f);
+    }
     final Staff staff;
     Score layoutScore;
     List<Score.Line> systems;
@@ -28,7 +46,7 @@ final class PianoView extends View {
     float panelWidth(){return app.showStaff?w-2*deckX:deckW;}
     float musicHeight(){
         if(!app.showStaff)return cardH;
-        float available=top-cardTop()-(inlineProgress()?8:compact?26:86);
+        float available=top-cardTop()-footerHeight()-(compact?4:40);
         return Math.max(40,landscape?available:Math.min(248,available));
     }
     PianoView(MainActivity a) {
@@ -40,7 +58,7 @@ final class PianoView extends View {
     static boolean black(int key) {
         int n=key%12;return n==1 || n==3 || n==6 || n==8 || n==10;
     }
-    int index() {return app.preview>=0?app.preview:app.step;}
+    int index() {return app.visibleStep();}
     Beat beat() {return app.beats.get(app.steps.get(index()));}
     void shift(int amount) {
         if(!fingers.isEmpty())return;
@@ -50,9 +68,10 @@ final class PianoView extends View {
         if(w==0 || !fingers.isEmpty() || app.lesson==null)return;
         top=staffBottom;
         if(landscape && (!app.practice || !app.showStaff)) {
-            float needed=app.practice?cardTop()+cardH+(compact?26:86):92;
+            float needed=app.practice?cardTop()+cardH+footerHeight()+(compact?4:40):92;
             top=Math.min(staffBottom,Math.max(needed,h*.34f));
         }
+        positionTransport();
         int lo=51,hi=0;
         if(app.practice) {
             for(Note n:beat().notes) if(app.selected(n)) {
@@ -87,7 +106,7 @@ final class PianoView extends View {
         cardCount=Math.min(7,Math.max(3,(int)((deckW-16)/66)));
         cardW=(deckW-18)/cardCount;cardH=compact?38:66;
         deckY=compact?3:Math.max(8,(top-320)*.12f);
-        if(fingers.isEmpty())follow();else layoutKeys();
+        if(fingers.isEmpty())follow();else {layoutKeys();positionTransport();}
         sky=Bitmap.createBitmap(width,Math.max(1,(int)Math.ceil(staffBottom*d)),Bitmap.Config.ARGB_8888);
         skyHeight=0;
     }
@@ -127,7 +146,7 @@ final class PianoView extends View {
         }
         c.drawText(value,x,y,p);
     }
-    float cardTop() {return deckY+(inlineProgress()?32:compact?27:58);}
+    float cardTop() {return deckY+(inlineProgress()?40:compact?27:58);}
     @Override protected void onDraw(Canvas c) {
         if(skyHeight!=top)drawSky();
         c.drawBitmap(sky,0,0,null);c.scale(d,d);
@@ -151,10 +170,10 @@ final class PianoView extends View {
     }
     float staffScale(){return landscape?Math.min(1.6f,Math.max(1,musicHeight()/230)):1;}
     void deck(Canvas c) {
-        float x=deckX,y=deckY,end=x+panelWidth(),cy=cardTop(),bottom=cy+musicHeight()+(inlineProgress()?4:compact?22:46);
+        float x=deckX,y=deckY,end=x+panelWidth(),cy=cardTop(),bottom=cy+musicHeight()+footerHeight();
         box(c,x,y,end,bottom,15,0xea11192d);
-        float baseline=y+(inlineProgress()?21:compact?19:27);
-        float titleWidth=inlineProgress()?panelWidth()*.38f-22:panelWidth()-116;
+        float baseline=y+(inlineProgress()?24:compact?19:27);
+        float titleWidth=inlineProgress()?stateLeft()-x-22:panelWidth()-116;
         label(c,app.lesson.title,x+13,baseline,compact?16:19,Color.WHITE,titleWidth,false);
         label(c,"Ô "+beat().bar+"  ·  "+app.speed+"%",end-57,baseline,12,MINT,96,true);
         if(!compact) label(c,app.lesson.tip,x+13,y+49,13,DIM,panelWidth()-25,false);
@@ -172,15 +191,15 @@ final class PianoView extends View {
                 break;
             }
         } else cards(c,x,cy,pos);
-        float center=inlineProgress()?baseline:bottom-(compact?9:17);
-        String state=app.preview>=0?"Đang nghe":app.matched?"Đúng rồi!":"Bước "+(pos+1)+" / "+app.steps.size();
+        float center=sliderY();
+        String state=app.matched && !app.scrubbing()?"Đúng rồi!":"Bước "+(pos+1)+" / "+app.steps.size();
         for(Integer k:app.attempt)if(!app.target(beat(),k))state="Nhả "+pitch(k);
         float start=sliderStart(),stop=sliderEnd();
-        label(c,state,inlineProgress()?start-110:x+13,center,12,Color.WHITE,103,false);
-        box(c,start,center-6,stop,center-2,2,0xff4e576c);
+        if(stateWidth()>18)label(c,state,stateLeft(),center+4,12,Color.WHITE,stateWidth(),false);
+        box(c,start,center-2,stop,center+2,2,0xff4e576c);
         float offset=(stop-start)*pos/Math.max(1,app.steps.size()-1);
-        box(c,start,center-6,start+offset,center-2,2,MINT);
-        p.setColor(MINT);c.drawCircle(start+offset,center-4,5,p);
+        box(c,start,center-2,start+offset,center+2,2,MINT);
+        p.setColor(MINT);c.drawCircle(start+offset,center,5,p);
     }
     void cards(Canvas c,float x,float cy,int pos) {
         firstCard=Math.max(0,Math.min(pos-1,app.steps.size()-cardCount));
@@ -232,20 +251,36 @@ final class PianoView extends View {
         }
         if(fingers.isEmpty()) follow();
     }
+    void moveScrub(float x) {
+        float fraction=Math.max(0,Math.min(1,(x-sliderStart())/Math.max(1,sliderEnd()-sliderStart())));
+        app.moveScrub(Math.round(fraction*(app.steps.size()-1)));
+    }
     @Override public boolean onTouchEvent(MotionEvent event) {
         int a=event.getActionMasked(),i=event.getActionIndex();
         float x=event.getX(i)/d,y=event.getY(i)/d;
+        if(scrubPointer!=-1){
+            if(a==MotionEvent.ACTION_CANCEL)app.finishScrub(false);
+            else if(a==MotionEvent.ACTION_MOVE){
+                int pointer=event.findPointerIndex(scrubPointer);
+                if(pointer>=0)moveScrub(event.getX(pointer)/d);
+            } else if((a==MotionEvent.ACTION_UP || a==MotionEvent.ACTION_POINTER_UP) && event.getPointerId(i)==scrubPointer){
+                moveScrub(x);app.finishScrub(true);
+            }
+            return true;
+        }
         if(a==MotionEvent.ACTION_DOWN && y<top) {
             if(app.practice && fingers.isEmpty() && x>=deckX && x<=deckX+panelWidth()) {
                 boolean header=y>=deckY && y<cardTop();
-                boolean footer=y>cardTop()+musicHeight() && y<=cardTop()+musicHeight()+52;
+                boolean footer=y>cardTop()+musicHeight() && y<=cardTop()+musicHeight()+footerHeight();
                 if((inlineProgress()?header:footer) && x>=sliderStart()-6 && x<=sliderEnd()+12) {
-                    app.jump(Math.round((x-sliderStart())/(sliderEnd()-sliderStart())*(app.steps.size()-1)));
-                } else if(header && (!inlineProgress() || x<sliderStart()-110))app.library();
+                    scrubPointer=event.getPointerId(i);
+                    app.beginScrub();
+                    moveScrub(x);
+                } else if(header && (!inlineProgress() || x<stateLeft()))app.library();
                 else if(y>=cardTop() && y<=cardTop()+musicHeight()) {
                     if(app.showStaff) {
                         int index=staff.hit(x-deckX-10);
-                        if(index>=0 && app.preview<0)app.jump(index);
+                        if(index>=0)app.jump(index);
                     } else app.jump(firstCard+Math.max(0,(int)((x-deckX-9)/cardW)));
                 }
             }

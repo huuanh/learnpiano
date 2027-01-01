@@ -369,6 +369,13 @@ struct CoachControls:View {
         } label:{
             Label("Âm lượng đệm · \(s.backingLevel)%",systemImage:s.backingLevel==0 ? "speaker.slash":"speaker.wave.2")
         }
+        #if os(macOS)
+        Menu("Tốc độ tập · \(s.speedPercent)%") {
+            ForEach([50,65,75,85,100,125],id:\.self) { percent in
+                Button("\(percent)%") { s.changeSpeed(percent) }
+            }
+        }
+        #endif
         Toggle(isOn:Binding(get:{s.faster},set:{s.setFaster($0)})) {
             Label(!s.faster && s.speedPercent>=100 ? "Tăng dần từ 65%":"Tăng 5% mỗi vòng đạt",systemImage:"speedometer")
         }
@@ -457,15 +464,145 @@ struct GrandStaff:View {
             }
             .contentShape(Rectangle())
             .onTapGesture { point in
-                guard !s.playing,let source=layout.hit(point.x,notation:score),
+                guard !s.playing || s.listening,let source=layout.hit(point.x,notation:score),
                       let step=s.practiceIndex(for:source) else {return}
-                s.jump(step)
+                s.seekPreview(step)
             }
         }
         .accessibilityElement(children:.ignore)
         .accessibilityLabel("Hai khuông nhạc, bước \(s.step+1), \(s.current?.keys.map(noteName).joined(separator:", ") ?? "xong")")
     }
 }
+
+#if os(macOS)
+struct PreviewPlayButton:View {
+    @ObservedObject var s:Studio
+    var body:some View {
+        let playing = s.playing || s.resumeAfterScrub
+        let title = playing ? "Tạm dừng" : s.previewPaused ? "Phát tiếp" : "Nghe thử"
+        Button { s.togglePreview() } label: {
+            Image(systemName:playing ? "pause.fill" : "play.fill")
+                .frame(width:28,height:24).contentShape(Rectangle())
+        }.accessibilityLabel(title).help("\(title) (phím cách)").disabled(!s.listening && s.muted && !s.external)
+    }
+}
+struct PreviewStopButton:View {
+    @ObservedObject var s:Studio
+    var body:some View {
+        Button { s.stop() } label: { Image(systemName:"stop.fill") }
+            .accessibilityLabel("Dừng nghe thử").help("Dừng và trở về bước tập").disabled(!s.listening)
+    }
+}
+struct PreviewSeekSlider:NSViewRepresentable {
+    @ObservedObject var s:Studio
+
+    final class Control:NSSlider {
+        weak var studio:Studio?
+        private var dragging=false
+
+        @objc func seek() {
+            studio?.seekPreview(Int(doubleValue.rounded()))
+        }
+        private func track(_ event:NSEvent) {
+            guard let cell=cell as? NSSliderCell else { return }
+            let x=convert(event.locationInWindow,from:nil).x
+            let bar=cell.barRect(flipped:isFlipped)
+            let radius=cell.knobRect(flipped:isFlipped).width/2
+            var fraction=max(0,min(1,(x-bar.minX-radius)/max(1,bar.width-2*radius)))
+            if userInterfaceLayoutDirection == .rightToLeft { fraction=1-fraction }
+            let value=(minValue+fraction*(maxValue-minValue)).rounded()
+            if doubleValue != value { doubleValue=value; seek() }
+        }
+        override func mouseDown(with event:NSEvent) {
+            guard isEnabled else { return }
+            dragging=true
+            studio?.editPreviewSlider(true)
+            track(event)
+        }
+        override func mouseDragged(with event:NSEvent) {
+            if dragging { track(event) }
+        }
+        override func mouseUp(with event:NSEvent) {
+            guard dragging else { return }
+            track(event)
+            finishDrag()
+        }
+        func finishDrag() {
+            guard dragging else { return }
+            dragging=false
+            studio?.editPreviewSlider(false)
+        }
+    }
+    func makeNSView(context:Context)->Control {
+        let slider=Control()
+        slider.studio=s
+        slider.target=slider
+        slider.action=#selector(Control.seek)
+        slider.setAccessibilityLabel("Vị trí nghe và tập")
+        slider.setContentHuggingPriority(.defaultLow,for:.horizontal)
+        return slider
+    }
+    static func dismantleNSView(_ slider:Control,coordinator:()) {
+        slider.finishDrag()
+    }
+    func updateNSView(_ slider:Control,context:Context) {
+        slider.minValue=Double(s.passage.first)
+        slider.maxValue=Double(max(s.passage.first+1,s.passage.last))
+        slider.doubleValue=Double(min(s.step,s.passage.last))
+        slider.isEnabled=s.passage.first<s.passage.last
+    }
+}
+
+struct PreviewSpeed:View {
+    @ObservedObject var s:Studio
+    @State private var entry = ""
+    @State private var invalidEntry = false
+    @FocusState private var editing:Bool
+
+    private func clearEntry() {
+        entry = ""
+        invalidEntry = false
+    }
+    private func setTempo(_ bpm:Int) {
+        s.changePreviewBPM(bpm)
+        clearEntry()
+        editing = false
+    }
+    private func submitTempo() {
+        let text = entry.trimmingCharacters(in:.whitespacesAndNewlines)
+        if text.isEmpty { clearEntry(); editing = false; return }
+        guard let bpm = Int(text), Studio.previewTempoRange.contains(bpm) else {
+            invalidEntry = true
+            return
+        }
+        setTempo(bpm)
+    }
+    var body:some View {
+        let range = Studio.previewTempoRange
+        let tempo = Binding(get: { s.previewBPM }, set: setTempo)
+        VStack(alignment:.trailing, spacing:2) {
+            HStack(spacing:5) {
+                TextField("Tempo nghe thử", text:$entry,
+                          prompt:Text("\(s.previewBPM)").foregroundColor(editing ? .secondary : .primary))
+                    .textFieldStyle(.roundedBorder).frame(width:48).multilineTextAlignment(.trailing)
+                    .monospacedDigit().focused($editing)
+                    .accessibilityLabel("Nhập tempo nghe thử").accessibilityValue(entry.isEmpty ? "\(s.previewBPM)" : entry)
+                    .help("Nhập từ \(range.lowerBound) đến \(range.upperBound) BPM rồi nhấn Enter.")
+                    .onSubmit { submitTempo() }
+                    .onExitCommand { clearEntry(); editing = false }
+                    .onChange(of:entry) { invalidEntry = false }
+                    .onChange(of:editing) { if !editing { clearEntry() } }
+                Text("BPM").fixedSize()
+                Stepper("Chỉnh từng BPM", value:tempo, in:range).labelsHidden()
+            }
+            if invalidEntry {
+                Text("Nhập số nguyên từ \(range.lowerBound) đến \(range.upperBound) BPM.")
+                    .font(.caption).foregroundStyle(.red)
+            }
+        }
+    }
+}
+#endif
 
 // The continuous view includes measures with no attacks, even with a hand filtered.
 struct ScorePage:View {
@@ -477,14 +614,24 @@ struct ScorePage:View {
             HStack(spacing:14) {
                 Text(s.passage.piece.title).font(.headline).lineLimit(1)
                 Spacer()
-                Button {s.playing ? s.stop():s.listen()} label:{
-                    Image(systemName:s.playing ? "stop.fill":"play.fill").frame(width:32,height:40)
-                }.accessibilityLabel(s.playing ? "Dừng":"Nghe đoạn")
+                #if os(macOS)
+                PreviewStopButton(s:s)
+                PreviewPlayButton(s:s)
+                PreviewSeekSlider(s:s).frame(minWidth:180,maxWidth:360)
+                PreviewSpeed(s:s)
+                #else
+                Button {s.stop()} label:{
+                    Image(systemName:"stop.fill").frame(width:32,height:40)
+                }.accessibilityLabel("Dừng nghe thử").disabled(!s.listening)
+                #endif
                 Button {scale=scale==1 ? 1.4:1} label:{
                     Image(systemName:scale==1 ? "plus.magnifyingglass":"minus.magnifyingglass").frame(width:32,height:40)
                 }.accessibilityLabel("Đổi cỡ khuông")
                 Button("Xong"){dismiss()}
             }.padding(.horizontal,18).padding(.vertical,7)
+            #if os(iOS)
+            MobilePreviewTransport(s:s).padding(.horizontal,18)
+            #endif
             let score=s.displayNotation
             if score.estimated {
                 Text("Nhịp và trường độ ước lượng · Kiểm tra với bản gốc")

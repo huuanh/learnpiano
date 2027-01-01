@@ -175,7 +175,7 @@ struct Console: View {
                 }.pickerStyle(.segmented).labelsHidden()
                 Toggle("Hiện phím tắt Mac",isOn:$s.showKeys)
                 Toggle("Đọc nốt Đô, Rê, Mi",isOn:$s.doReMi)
-                Text("Giữ Space để ngân tiếng. Nhấn Esc để dừng và nhả mọi nốt.").foregroundStyle(dim).fixedSize(horizontal:false,vertical:true)
+                Text("Khi tập bài, nhấn phím cách để nghe thử, tạm dừng hoặc phát tiếp. Khi chơi tự do, giữ phím cách để ngân tiếng. Nhấn Esc để dừng và nhả mọi nốt.").foregroundStyle(dim).fixedSize(horizontal:false,vertical:true)
             }
         }.padding(18).frame(width:365).onAppear { s.audio=AudioInfo.current() }
         .onDisappear { s.calibration=nil }
@@ -287,7 +287,7 @@ struct Console: View {
             Keyboard(s:s).frame(height:165)
             bottom
         }.background(panel).foregroundStyle(.white).buttonStyle(.plain).tint(mint).environment(\.colorScheme,.dark)
-        .sheet(isPresented:$s.showScorePage,onDismiss:{s.stop()}) { ScorePage(s:s) }
+        .sheet(isPresented:$s.showScorePage) { ScorePage(s:s) }
         .sheet(isPresented:$s.showReport,onDismiss:{s.stop()}) { PracticeReport(s:s) }
         .sheet(isPresented:$s.showTakes) { TakeHistory(s:s) }
         .sheet(isPresented:$s.showLibrary) { LibraryView(s:s) }
